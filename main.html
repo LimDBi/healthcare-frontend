@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 건강 정보 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+    }
+    .page { max-width: 680px; margin: 0 auto; }
+
+    /* ── top bar ── */
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .logo   { font-size:16px; font-weight:700; color:#fff; }
+    .top-actions { display:flex; gap:8px; }
+    .btn-top {
+      padding:6px 14px; border-radius:20px; font-size:12px;
+      font-weight:500; cursor:pointer; text-decoration:none; transition:background .15s;
+    }
+    .btn-outline { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4); color:#fff; }
+    .btn-outline:hover { background:rgba(255,255,255,.3); }
+    .btn-solid { background:#fff; color:#667eea; border:none; font-weight:700; }
+    .btn-solid:hover { background:rgba(255,255,255,.9); }
+
+    /* ── greeting ── */
+    .greet-bar {
+      background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+      border-radius:14px; padding:13px 18px;
+      display:flex; align-items:center; gap:12px; margin-bottom:14px;
+    }
+    .greet-av {
+      width:40px; height:40px; border-radius:50%;
+      background:rgba(255,255,255,.3);
+      display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+    }
+    .greet-name { font-size:15px; font-weight:700; color:#fff; }
+    .greet-date { font-size:12px; color:rgba(255,255,255,.75); margin-top:2px; }
+
+    /* ── health card ── */
+    .health-card { background:#fff; border-radius:20px; box-shadow:0 8px 32px rgba(0,0,0,.15); overflow:hidden; }
+    .card-head { padding:18px 20px 0; font-size:15px; font-weight:700; color:#222; }
+
+    /* ── tab bar ── */
+    .tab-bar {
+      display:flex; padding:12px 14px 0; overflow-x:auto; scrollbar-width:none;
+      border-bottom:2px solid #f0f0f0;
+      position:sticky; top:0; background:#fff; z-index:10;
+    }
+    .tab-bar::-webkit-scrollbar { display:none; }
+    .tab-btn {
+      padding:8px 13px; background:transparent; border:none;
+      font-size:12px; color:#aaa; font-weight:500; cursor:pointer;
+      white-space:nowrap; border-bottom:2px solid transparent; margin-bottom:-2px;
+      transition:color .15s; font-family:inherit;
+    }
+    .tab-btn:hover { color:#667eea; }
+    .tab-btn.on { color:#667eea; font-weight:700; border-bottom-color:#667eea; }
+
+    /* ── panels ── */
+    .panel { display:none; padding:18px 18px 22px; min-height:300px; }
+    .panel.on { display:block; }
+
+    /* ── form ── */
+    .fg { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+    .fg-label { font-size:12px; font-weight:600; color:#555; }
+    .f-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .f-grid.g3 { grid-template-columns:1fr 1fr 1fr; }
+    .full { grid-column:1 / -1; }
+    .finput, .fselect, .ftextarea {
+      padding:9px 11px; border:2px solid #e8e8e8; border-radius:9px;
+      font-size:13px; color:#333; outline:none; background:#fafafa;
+      transition:border-color .2s, box-shadow .2s; font-family:inherit;
+    }
+    .finput:focus, .fselect:focus, .ftextarea:focus {
+      border-color:#667eea; background:#fff;
+      box-shadow:0 0 0 3px rgba(102,126,234,.1);
+    }
+    .ftextarea { resize:vertical; min-height:76px; }
+
+    .radio-row { display:flex; gap:14px; flex-wrap:wrap; }
+    .ri { display:flex; align-items:center; gap:5px; cursor:pointer; font-size:13px; color:#444; }
+    .ri input { accent-color:#667eea; cursor:pointer; }
+
+    .sym-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:7px; }
+    .si { display:flex; align-items:center; gap:5px; cursor:pointer; font-size:13px; color:#444; }
+    .si input { accent-color:#667eea; cursor:pointer; }
+
+    /* ── buttons ── */
+    .btn { padding:7px 14px; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .btn-primary { background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; }
+    .btn-primary:hover { box-shadow:0 4px 14px rgba(102,126,234,.4); }
+    .btn-sm { padding:4px 10px; font-size:11px; }
+    .btn-ghost { background:#f2f2f2; color:#555; }
+    .btn-ghost:hover { background:#e5e5e5; }
+    .btn-del { background:#fff0f0; color:#e53935; border:1px solid #ffcdd2; }
+    .btn-del:hover { background:#ffebee; }
+    .btn-add-row {
+      width:100%; padding:10px; background:#f0f4ff; color:#667eea;
+      border:1.5px dashed #c5cae9; border-radius:10px;
+      font-size:13px; font-weight:500; cursor:pointer;
+      transition:background .15s; font-family:inherit;
+    }
+    .btn-add-row:hover { background:#e8edff; }
+
+    .save-row { display:flex; justify-content:flex-end; margin-top:14px; padding-top:12px; border-top:1px solid #f0f0f0; }
+
+    /* ── sub label ── */
+    .sub-lbl { font-size:11px; font-weight:700; color:#bbb; text-transform:uppercase; letter-spacing:.5px; margin-bottom:9px; margin-top:16px; }
+    .sub-lbl:first-child { margin-top:0; }
+
+    /* ── item cards ── */
+    .item-list { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+    .item-card {
+      background:#f8f9ff; border:1px solid #e8eaf6;
+      border-radius:10px; padding:11px 14px;
+      display:flex; justify-content:space-between; align-items:flex-start;
+    }
+    .ic-title { font-size:14px; font-weight:600; color:#222; margin-bottom:3px; }
+    .ic-meta  { font-size:12px; color:#999; line-height:1.5; }
+    .ic-actions { display:flex; gap:6px; margin-left:10px; flex-shrink:0; }
+
+    .empty-st { text-align:center; padding:28px 0; color:#ccc; }
+    .empty-st .ei { font-size:30px; display:block; margin-bottom:7px; }
+    .empty-st p   { font-size:13px; }
+
+    /* ── tags ── */
+    .tag-wrap { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; min-height:26px; }
+    .tag {
+      display:flex; align-items:center; gap:3px;
+      background:#ede7f6; color:#5e35b1;
+      border-radius:20px; padding:3px 10px; font-size:12px; font-weight:500;
+    }
+    .tag.food { background:#e8f5e9; color:#2e7d32; }
+    .tag-x { background:none; border:none; cursor:pointer; color:inherit; font-size:14px; line-height:1; padding:0 2px; opacity:.7; }
+    .tag-x:hover { opacity:1; }
+    .tag-row { display:flex; gap:8px; }
+
+    /* ── self diagnosis history ── */
+    .diag-item {
+      background:#f8f9ff; border:1px solid #e8eaf6;
+      border-radius:10px; padding:11px 14px; margin-bottom:8px;
+    }
+    .diag-date { font-size:11px; color:#aaa; margin-bottom:5px; }
+    .diag-syms { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:5px; }
+    .sym-tag { background:#fce4ec; color:#c2185b; border-radius:20px; padding:2px 8px; font-size:11px; font-weight:500; }
+    .diag-note { font-size:12px; color:#666; }
+
+    /* ── comments ── */
+    .comment-item {
+      background:#f8f9ff; border-left:3px solid #667eea;
+      border-radius:10px; padding:11px 14px; margin-bottom:8px;
+      display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
+    }
+    .cm-meta { font-size:11px; color:#aaa; margin-bottom:5px; }
+    .cm-text { font-size:13px; color:#333; line-height:1.5; }
+
+    /* ── modal ── */
+    .overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.52);
+      display:flex; align-items:center; justify-content:center;
+      z-index:100; opacity:0; pointer-events:none; transition:opacity .25s;
+    }
+    .overlay.open { opacity:1; pointer-events:all; }
+    .modal-box {
+      background:#fff; border-radius:20px; padding:26px 22px;
+      max-width:400px; width:92%; transform:scale(.85); transition:transform .25s;
+      max-height:88vh; overflow-y:auto;
+    }
+    .overlay.open .modal-box { transform:scale(1); }
+    .modal-ttl { font-size:16px; font-weight:700; color:#222; margin-bottom:16px; }
+    .modal-form { display:flex; flex-direction:column; gap:11px; }
+    .modal-err { font-size:12px; color:#e53935; display:none; margin-top:4px; }
+    .modal-err.on { display:block; }
+    .modal-btns { display:flex; gap:10px; margin-top:18px; }
+    .btn-mcancel {
+      flex:1; padding:11px; background:#f5f5f5; color:#666;
+      border:none; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
+    }
+    .btn-mcancel:hover { background:#ebebeb; }
+    .btn-msave {
+      flex:2; padding:11px;
+      background:linear-gradient(135deg,#667eea,#764ba2); color:#fff;
+      border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;
+    }
+    .btn-msave:hover { box-shadow:0 4px 14px rgba(102,126,234,.4); }
+
+    /* ── toast ── */
+    .toast {
+      position:fixed; bottom:22px; left:50%;
+      transform:translateX(-50%) translateY(90px);
+      background:#333; color:#fff; padding:10px 20px;
+      border-radius:24px; font-size:13px; font-weight:500;
+      z-index:200; white-space:nowrap;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.ok   { background:#388e3c; }
+
+    @media (max-width:480px) {
+      .f-grid, .f-grid.g3 { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- top bar -->
+  <div class="topbar">
+    <div class="logo">🏥 HealthCare</div>
+    <div class="top-actions">
+      <a href="account.html" class="btn-top btn-outline">계정 관리</a>
+      <button class="btn-top btn-solid" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- greeting -->
+  <div class="greet-bar">
+    <div class="greet-av">👤</div>
+    <div>
+      <div class="greet-name">안녕하세요, <span id="userName"></span>님! 👋</div>
+      <div class="greet-date" id="todayDate"></div>
+    </div>
+  </div>
+
+  <!-- health card -->
+  <div class="health-card">
+    <div class="card-head">🩺 내 건강 정보</div>
+
+    <div class="tab-bar">
+      <button class="tab-btn on"  data-tab="basic">📊 기본 정보</button>
+      <button class="tab-btn"     data-tab="meds">💊 복용 약물</button>
+      <button class="tab-btn"     data-tab="allergy">🤧 알러지</button>
+      <button class="tab-btn"     data-tab="condition">🏥 지병</button>
+      <button class="tab-btn"     data-tab="vaccine">💉 접종 이력</button>
+      <button class="tab-btn"     data-tab="self">📝 자가진단</button>
+      <button class="tab-btn"     data-tab="guardian">💬 보호자 코멘트</button>
+    </div>
+
+    <!-- ① 기본 정보 -->
+    <div class="panel on" id="panel-basic">
+      <div class="f-grid">
+        <div class="fg">
+          <label class="fg-label">생년월일</label>
+          <input type="date" class="finput" id="f-birth">
+        </div>
+        <div class="fg">
+          <label class="fg-label">성별</label>
+          <select class="fselect" id="f-gender">
+            <option value="">선택</option>
+            <option value="male">남성</option>
+            <option value="female">여성</option>
+            <option value="other">기타</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fg-label">키 (cm)</label>
+          <input type="number" class="finput" id="f-height" min="50" max="250" placeholder="예: 175">
+        </div>
+        <div class="fg">
+          <label class="fg-label">몸무게 (kg)</label>
+          <input type="number" class="finput" id="f-weight" min="10" max="300" placeholder="예: 70">
+        </div>
+        <div class="fg">
+          <label class="fg-label">혈액형</label>
+          <select class="fselect" id="f-blood">
+            <option value="">선택</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+      </div>
+      <div class="save-row"><button class="btn btn-primary" id="saveBasicBtn">저장</button></div>
+    </div>
+
+    <!-- ② 복용 약물 -->
+    <div class="panel" id="panel-meds">
+      <div id="medList" class="item-list"></div>
+      <button class="btn-add-row" id="addMedBtn">+ 약물 / 영양제 추가</button>
+    </div>
+
+    <!-- ③ 알러지 -->
+    <div class="panel" id="panel-allergy">
+      <div class="sub-lbl">약물 알러지</div>
+      <div class="tag-wrap" id="drugTags"></div>
+      <div class="tag-row">
+        <input type="text" class="finput" id="drugIn" placeholder="알러지 물질 입력 후 추가" style="flex:1">
+        <button class="btn btn-ghost" id="addDrugBtn">추가</button>
+      </div>
+      <div class="sub-lbl">식품 알러지</div>
+      <div class="tag-wrap" id="foodTags"></div>
+      <div class="tag-row">
+        <input type="text" class="finput" id="foodIn" placeholder="알러지 식품 입력 후 추가" style="flex:1">
+        <button class="btn btn-ghost" id="addFoodBtn">추가</button>
+      </div>
+    </div>
+
+    <!-- ④ 지병 -->
+    <div class="panel" id="panel-condition">
+      <div id="condList" class="item-list"></div>
+      <button class="btn-add-row" id="addCondBtn">+ 지병 추가</button>
+    </div>
+
+    <!-- ⑤ 접종 이력 -->
+    <div class="panel" id="panel-vaccine">
+      <div id="vaccList" class="item-list"></div>
+      <button class="btn-add-row" id="addVaccBtn">+ 접종 이력 추가</button>
+    </div>
+
+    <!-- ⑥ 자가진단 -->
+    <div class="panel" id="panel-self">
+      <div class="sub-lbl">현재 증상 (복수 선택 가능)</div>
+      <div class="sym-grid" id="symGrid"></div>
+      <div class="sub-lbl" style="margin-top:14px;">기타 증상 / 메모</div>
+      <textarea class="ftextarea" id="selfNote" placeholder="자유롭게 증상이나 상태를 기록하세요."></textarea>
+      <div class="save-row"><button class="btn btn-primary" id="saveSelfBtn">기록 저장</button></div>
+      <div class="sub-lbl" style="margin-top:20px;">최근 자가진단 이력 (최근 5건)</div>
+      <div id="selfHist"></div>
+    </div>
+
+    <!-- ⑦ 보호자 코멘트 -->
+    <div class="panel" id="panel-guardian">
+      <div id="cmtList" class="item-list"></div>
+      <div class="sub-lbl">새 코멘트 작성</div>
+      <textarea class="ftextarea" id="newCmt" placeholder="보호자가 관찰한 증상이나 메모를 기록하세요."></textarea>
+      <div class="save-row"><button class="btn btn-primary" id="saveCmtBtn">코멘트 저장</button></div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- modal -->
+<div class="overlay" id="overlay">
+  <div class="modal-box">
+    <div class="modal-ttl" id="modalTtl"></div>
+    <div class="modal-form" id="modalForm"></div>
+    <div class="modal-err" id="modalErr"></div>
+    <div class="modal-btns">
+      <button class="btn-mcancel" id="mCancelBtn">취소</button>
+      <button class="btn-msave"   id="mSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $  = id => document.getElementById(id);
+const qs = s  => document.querySelectorAll(s);
+
+/* ── auth ── */
+const user = (() => {
+  try {
+    const s = sessionStorage.getItem('hc_current_user');
+    if (s) return JSON.parse(s);
+    const r = localStorage.getItem('hc_remember_user');
+    if (r) { sessionStorage.setItem('hc_current_user', r); return JSON.parse(r); }
+  } catch {}
+  return null;
+})();
+if (!user) { window.location.href = 'login.html'; throw 0; }
+
+/* ── greeting ── */
+$('userName').textContent = user.name;
+const _now = new Date();
+$('todayDate').textContent =
+  `${_now.getFullYear()}년 ${_now.getMonth()+1}월 ${_now.getDate()}일 ` +
+  `(${'일월화수목금토'[_now.getDay()]})`;
+
+$('logoutBtn').onclick = () => {
+  sessionStorage.removeItem('hc_current_user');
+  localStorage.removeItem('hc_remember_user');
+  window.location.href = 'login.html';
+};
+
+/* ── health data ── */
+const HK = `hc_health_${user.email.toLowerCase()}`;
+function loadH() {
+  try { return JSON.parse(localStorage.getItem(HK)) || emptyH(); }
+  catch { return emptyH(); }
+}
+function saveH(d) { localStorage.setItem(HK, JSON.stringify(d)); }
+function emptyH() {
+  return {
+    basic:     { birthDate:'', gender:'', height:'', weight:'', bloodType:'' },
+    meds:      [],
+    allergies: { drug:[], food:[] },
+    conditions:[],
+    vaccines:  [],
+    selfDiags: [],
+    comments:  [],
+  };
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+/* ── toast ── */
+let _tt = null;
+function toast(msg, type='') {
+  const e = $('toast'); e.textContent = msg;
+  e.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(_tt); _tt = setTimeout(() => e.classList.remove('show'), 2500);
+}
+
+/* ── esc ── */
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ── date fmt ── */
+const p2 = n => String(n).padStart(2,'0');
+function fmt(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`;
+}
+function fmtDT(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return `${fmt(iso)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
+/* ════════════════════════
+   TABS
+════════════════════════ */
+qs('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    qs('.tab-btn').forEach(b => b.classList.remove('on'));
+    qs('.panel').forEach(p => p.classList.remove('on'));
+    btn.classList.add('on');
+    $('panel-' + btn.dataset.tab).classList.add('on');
+  });
+});
+
+/* ════════════════════════
+   MODAL
+════════════════════════ */
+let _onSave = null;
+
+function openModal(title, html, onSave) {
+  $('modalTtl').textContent = title;
+  $('modalForm').innerHTML  = html;
+  $('modalErr').className   = 'modal-err';
+  _onSave = onSave;
+  $('overlay').classList.add('open');
+}
+function closeModal() { $('overlay').classList.remove('open'); }
+function modalErr(msg) {
+  const e = $('modalErr'); e.textContent = msg; e.classList.add('on');
+}
+
+$('mCancelBtn').onclick = closeModal;
+$('overlay').onclick = e => { if (e.target === $('overlay')) closeModal(); };
+$('mSaveBtn').onclick = () => { if (_onSave) _onSave(); };
+
+/* ════════════════════════
+   ① 기본 정보
+════════════════════════ */
+function renderBasic() {
+  const b = loadH().basic;
+  $('f-birth').value  = b.birthDate || '';
+  $('f-gender').value = b.gender    || '';
+  $('f-height').value = b.height    || '';
+  $('f-weight').value = b.weight    || '';
+  $('f-blood').value  = b.bloodType || '';
+  $('f-birth').max    = new Date().toISOString().split('T')[0];
+}
+
+$('saveBasicBtn').onclick = () => {
+  const h = loadH();
+  h.basic = {
+    birthDate: $('f-birth').value,
+    gender:    $('f-gender').value,
+    height:    $('f-height').value,
+    weight:    $('f-weight').value,
+    bloodType: $('f-blood').value,
+  };
+  saveH(h);
+  toast('기본 정보가 저장되었습니다.', 'ok');
+};
+
+/* ════════════════════════
+   ② 복용 약물
+════════════════════════ */
+const SCHED = ['아침','점심','저녁','취침 전'];
+
+function renderMeds() {
+  const meds = loadH().meds;
+  const el   = $('medList');
+  if (!meds.length) {
+    el.innerHTML = empty('💊','등록된 복용 약물이 없습니다'); return;
+  }
+  el.innerHTML = meds.map(m => `
+    <div class="item-card" data-id="${esc(m.id)}">
+      <div>
+        <div class="ic-title">${esc(m.name)}</div>
+        <div class="ic-meta">
+          ${m.dosage ? esc(m.dosage)+' &nbsp;·&nbsp; ' : ''}
+          ${m.schedule?.length ? esc(m.schedule.join(', ')) : '–'}
+          ${m.startDate ? ' &nbsp;·&nbsp; 시작 '+esc(m.startDate) : ''}
+        </div>
+      </div>
+      <div class="ic-actions">
+        <button class="btn btn-sm btn-ghost ed-med">수정</button>
+        <button class="btn btn-sm btn-del dl-med">삭제</button>
+      </div>
+    </div>`).join('');
+
+  el.querySelectorAll('.ed-med').forEach(b => {
+    b.onclick = () => openMedModal(b.closest('[data-id]').dataset.id);
+  });
+  el.querySelectorAll('.dl-med').forEach(b => {
+    b.onclick = () => {
+      const h = loadH(); const id = b.closest('[data-id]').dataset.id;
+      h.meds = h.meds.filter(m => m.id !== id); saveH(h);
+      renderMeds(); toast('삭제되었습니다.');
+    };
+  });
+}
+
+$('addMedBtn').onclick = () => openMedModal(null);
+
+function openMedModal(editId) {
+  const med = editId ? loadH().meds.find(m => m.id === editId) : null;
+  const chk = SCHED.map(s =>
+    `<label class="ri"><input type="checkbox" name="sch" value="${esc(s)}"
+      ${med?.schedule?.includes(s) ? 'checked' : ''}><span>${esc(s)}</span></label>`
+  ).join('');
+
+  openModal(editId ? '약물 수정' : '약물 추가', `
+    <div class="fg"><label class="fg-label">약물명 *</label>
+      <input type="text" class="finput" id="_mn" value="${esc(med?.name||'')}" placeholder="약물명 또는 영양제명"></div>
+    <div class="fg"><label class="fg-label">용량</label>
+      <input type="text" class="finput" id="_md" value="${esc(med?.dosage||'')}" placeholder="예: 500mg"></div>
+    <div class="fg"><label class="fg-label">복용 시간</label>
+      <div class="radio-row">${chk}</div></div>
+    <div class="fg"><label class="fg-label">복용 시작일</label>
+      <input type="date" class="finput" id="_ms" value="${esc(med?.startDate||'')}"></div>`,
+    () => {
+      const name = $('_mn').value.trim();
+      if (!name) return modalErr('약물명을 입력해 주세요.');
+      const schedule = [...qs('[name="sch"]:checked')].map(c => c.value);
+      const entry = { id: editId||uid(), name, dosage: $('_md').value.trim(), schedule, startDate: $('_ms').value };
+      const h = loadH();
+      if (editId) { const i = h.meds.findIndex(m => m.id===editId); if (i!==-1) h.meds[i]=entry; }
+      else h.meds.push(entry);
+      saveH(h); closeModal(); renderMeds();
+      toast(editId ? '수정되었습니다.' : '추가되었습니다.', 'ok');
+    }
+  );
+}
+
+/* ════════════════════════
+   ③ 알러지
+════════════════════════ */
+function renderAllergies() {
+  const { drug, food } = loadH().allergies;
+  renderTags('drugTags', drug, 'drug');
+  renderTags('foodTags', food, 'food');
+}
+
+function renderTags(elId, items, type) {
+  const el = $(elId);
+  el.innerHTML = items.map(v =>
+    `<span class="tag ${type==='food'?'food':''}">
+      ${esc(v)}<button class="tag-x">×</button>
+    </span>`).join('');
+  // 클로저로 원본 값 캡처 (HTML 인코딩 불일치 방지)
+  el.querySelectorAll('.tag-x').forEach((btn, idx) => {
+    btn.onclick = () => {
+      const h = loadH();
+      h.allergies[type].splice(idx, 1);
+      saveH(h); renderAllergies();
+    };
+  });
+}
+
+function addTag(type, inputId) {
+  const val = $(inputId).value.trim();
+  if (!val) return;
+  const h = loadH();
+  if (!h.allergies[type].includes(val)) { h.allergies[type].push(val); saveH(h); }
+  $(inputId).value = ''; renderAllergies();
+}
+
+$('addDrugBtn').onclick = () => addTag('drug','drugIn');
+$('addFoodBtn').onclick = () => addTag('food','foodIn');
+$('drugIn').addEventListener('keydown', e => { if (e.key==='Enter') addTag('drug','drugIn'); });
+$('foodIn').addEventListener('keydown', e => { if (e.key==='Enter') addTag('food','foodIn'); });
+
+/* ════════════════════════
+   ④ 지병
+════════════════════════ */
+function renderConds() {
+  const list = loadH().conditions;
+  const el   = $('condList');
+  if (!list.length) { el.innerHTML = empty('🏥','등록된 지병이 없습니다'); return; }
+  el.innerHTML = list.map(c => `
+    <div class="item-card" data-id="${esc(c.id)}">
+      <div>
+        <div class="ic-title">${esc(c.name)}</div>
+        <div class="ic-meta">${c.diagDate ? '진단일 '+esc(c.diagDate) : ''}${c.note ? ' · '+esc(c.note) : ''}</div>
+      </div>
+      <div class="ic-actions">
+        <button class="btn btn-sm btn-ghost ed-cond">수정</button>
+        <button class="btn btn-sm btn-del dl-cond">삭제</button>
+      </div>
+    </div>`).join('');
+
+  el.querySelectorAll('.ed-cond').forEach(b => {
+    b.onclick = () => openCondModal(b.closest('[data-id]').dataset.id);
+  });
+  el.querySelectorAll('.dl-cond').forEach(b => {
+    b.onclick = () => {
+      const h = loadH(); const id = b.closest('[data-id]').dataset.id;
+      h.conditions = h.conditions.filter(c => c.id !== id); saveH(h);
+      renderConds(); toast('삭제되었습니다.');
+    };
+  });
+}
+
+$('addCondBtn').onclick = () => openCondModal(null);
+
+function openCondModal(editId) {
+  const cond = editId ? loadH().conditions.find(c => c.id===editId) : null;
+  openModal(editId?'지병 수정':'지병 추가', `
+    <div class="fg"><label class="fg-label">지병명 *</label>
+      <input type="text" class="finput" id="_cn" value="${esc(cond?.name||'')}" placeholder="예: 고혈압, 당뇨"></div>
+    <div class="fg"><label class="fg-label">진단일</label>
+      <input type="date" class="finput" id="_cd" value="${esc(cond?.diagDate||'')}"></div>
+    <div class="fg"><label class="fg-label">메모</label>
+      <textarea class="ftextarea" id="_cnote">${esc(cond?.note||'')}</textarea></div>`,
+    () => {
+      const name = $('_cn').value.trim();
+      if (!name) return modalErr('지병명을 입력해 주세요.');
+      const entry = { id:editId||uid(), name, diagDate:$('_cd').value, note:$('_cnote').value.trim() };
+      const h = loadH();
+      if (editId) { const i = h.conditions.findIndex(c => c.id===editId); if (i!==-1) h.conditions[i]=entry; }
+      else h.conditions.push(entry);
+      saveH(h); closeModal(); renderConds();
+      toast(editId?'수정되었습니다.':'추가되었습니다.', 'ok');
+    }
+  );
+}
+
+/* ════════════════════════
+   ⑤ 접종 이력
+════════════════════════ */
+function renderVaccs() {
+  const list = loadH().vaccines;
+  const el   = $('vaccList');
+  if (!list.length) { el.innerHTML = empty('💉','등록된 접종 이력이 없습니다'); return; }
+  el.innerHTML = list.map(v => `
+    <div class="item-card" data-id="${esc(v.id)}">
+      <div>
+        <div class="ic-title">${esc(v.name)}</div>
+        <div class="ic-meta">${v.date?'접종일 '+esc(v.date):''}${v.hospital?' · '+esc(v.hospital):''}</div>
+      </div>
+      <div class="ic-actions">
+        <button class="btn btn-sm btn-ghost ed-vacc">수정</button>
+        <button class="btn btn-sm btn-del dl-vacc">삭제</button>
+      </div>
+    </div>`).join('');
+
+  el.querySelectorAll('.ed-vacc').forEach(b => {
+    b.onclick = () => openVaccModal(b.closest('[data-id]').dataset.id);
+  });
+  el.querySelectorAll('.dl-vacc').forEach(b => {
+    b.onclick = () => {
+      const h = loadH(); const id = b.closest('[data-id]').dataset.id;
+      h.vaccines = h.vaccines.filter(v => v.id !== id); saveH(h);
+      renderVaccs(); toast('삭제되었습니다.');
+    };
+  });
+}
+
+$('addVaccBtn').onclick = () => openVaccModal(null);
+
+function openVaccModal(editId) {
+  const vac = editId ? loadH().vaccines.find(v => v.id===editId) : null;
+  openModal(editId?'접종 이력 수정':'접종 이력 추가', `
+    <div class="fg"><label class="fg-label">백신(접종)명 *</label>
+      <input type="text" class="finput" id="_vn" value="${esc(vac?.name||'')}" placeholder="예: 독감, HPV, 코로나19"></div>
+    <div class="fg"><label class="fg-label">접종일</label>
+      <input type="date" class="finput" id="_vd" value="${esc(vac?.date||'')}"></div>
+    <div class="fg"><label class="fg-label">병원</label>
+      <input type="text" class="finput" id="_vh" value="${esc(vac?.hospital||'')}" placeholder="접종 병원명"></div>`,
+    () => {
+      const name = $('_vn').value.trim();
+      if (!name) return modalErr('백신명을 입력해 주세요.');
+      const entry = { id:editId||uid(), name, date:$('_vd').value, hospital:$('_vh').value.trim() };
+      const h = loadH();
+      if (editId) { const i = h.vaccines.findIndex(v => v.id===editId); if (i!==-1) h.vaccines[i]=entry; }
+      else h.vaccines.push(entry);
+      saveH(h); closeModal(); renderVaccs();
+      toast(editId?'수정되었습니다.':'추가되었습니다.', 'ok');
+    }
+  );
+}
+
+/* ════════════════════════
+   ⑥ 자가진단
+════════════════════════ */
+const SYMS = ['두통','발열','기침','콧물','인후통','복통','구역/구토','설사','피로감','어지러움','흉통','호흡 곤란','관절통','식욕 감소'];
+
+function renderSelf() {
+  $('symGrid').innerHTML = SYMS.map(s =>
+    `<label class="si"><input type="checkbox" class="scb" value="${esc(s)}"><span>${esc(s)}</span></label>`
+  ).join('');
+  renderSelfHist();
+}
+
+function renderSelfHist() {
+  const list = loadH().selfDiags.slice().reverse().slice(0,5);
+  const el   = $('selfHist');
+  if (!list.length) { el.innerHTML = empty('📝','자가진단 기록이 없습니다'); return; }
+  el.innerHTML = list.map(d => `
+    <div class="diag-item">
+      <div class="diag-date">${fmtDT(d.date)} 기록</div>
+      <div class="diag-syms">${(d.symptoms||[]).map(s=>`<span class="sym-tag">${esc(s)}</span>`).join('') || '<span style="color:#ccc;font-size:11px">선택 증상 없음</span>'}</div>
+      ${d.note ? `<div class="diag-note">${esc(d.note)}</div>` : ''}
+    </div>`).join('');
+}
+
+$('saveSelfBtn').onclick = () => {
+  const symptoms = [...qs('.scb:checked')].map(c => c.value);
+  const note     = $('selfNote').value.trim();
+  if (!symptoms.length && !note) { toast('증상을 선택하거나 메모를 입력해 주세요.'); return; }
+  const h = loadH();
+  h.selfDiags.push({ id:uid(), symptoms, note, date:new Date().toISOString() });
+  saveH(h);
+  qs('.scb').forEach(c => c.checked = false);
+  $('selfNote').value = '';
+  renderSelfHist();
+  toast('자가진단이 저장되었습니다.', 'ok');
+};
+
+/* ════════════════════════
+   ⑦ 보호자 코멘트
+════════════════════════ */
+function renderComments() {
+  const list = loadH().comments.slice().reverse();
+  const el   = $('cmtList');
+  if (!list.length) { el.innerHTML = empty('💬','보호자 코멘트가 없습니다'); return; }
+  el.innerHTML = list.map(c => `
+    <div class="comment-item" data-id="${esc(c.id)}">
+      <div style="flex:1">
+        <div class="cm-meta">${esc(c.author)} · ${fmtDT(c.date)}</div>
+        <div class="cm-text">${esc(c.content)}</div>
+      </div>
+      <button class="btn btn-sm btn-del cmt-del" style="flex-shrink:0">삭제</button>
+    </div>`).join('');
+
+  el.querySelectorAll('.cmt-del').forEach(b => {
+    b.onclick = () => {
+      const h = loadH(); const id = b.closest('[data-id]').dataset.id;
+      h.comments = h.comments.filter(c => c.id !== id); saveH(h);
+      renderComments(); toast('삭제되었습니다.');
+    };
+  });
+}
+
+$('saveCmtBtn').onclick = () => {
+  const content = $('newCmt').value.trim();
+  if (!content) { toast('코멘트 내용을 입력해 주세요.'); return; }
+  const h = loadH();
+  h.comments.push({ id:uid(), author:user.name, content, date:new Date().toISOString() });
+  saveH(h); $('newCmt').value = '';
+  renderComments(); toast('코멘트가 저장되었습니다.', 'ok');
+};
+
+/* ── empty state helper ── */
+function empty(icon, msg) {
+  return `<div class="empty-st"><span class="ei">${icon}</span><p>${msg}</p></div>`;
+}
+
+/* ── initial render ── */
+renderBasic();
+renderMeds();
+renderAllergies();
+renderConds();
+renderVaccs();
+renderSelf();
+renderComments();
+</script>
+</body>
+</html>

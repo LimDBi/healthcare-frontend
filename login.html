@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+      padding: 44px 40px 36px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 32px; }
+    .header-icon { font-size: 52px; }
+    .header h1 { font-size: 22px; font-weight: 700; color: #222; margin-top: 10px; }
+    .header p  { font-size: 13px; color: #999; margin-top: 4px; }
+
+    /* Form */
+    .form-group { margin-bottom: 20px; }
+
+    .field-label {
+      display: block;
+      font-size: 13px; font-weight: 600; color: #444;
+      margin-bottom: 7px;
+    }
+    .req { color: #e53935; margin-left: 2px; }
+
+    .input-wrap { position: relative; }
+
+    input[type="email"],
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 14px; color: #333;
+      background: #fafafa; outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    input:focus {
+      border-color: #667eea; background: #fff;
+      box-shadow: 0 0 0 4px rgba(102,126,234,.12);
+    }
+    input.is-error { border-color: #e53935; background: #fff8f8; }
+    input:disabled { background: #f2f2f2; color: #bbb; cursor: not-allowed; }
+
+    .toggle-eye {
+      position: absolute; right: 13px; top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer; font-size: 17px; color: #bbb;
+      user-select: none; line-height: 1;
+      transition: color .15s;
+    }
+    .toggle-eye:hover { color: #667eea; }
+
+    .err-msg {
+      display: none; margin-top: 5px;
+      font-size: 12px; color: #e53935;
+    }
+    .err-msg.show { display: block; }
+
+    /* Global error banner */
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      display: none;
+      line-height: 1.5;
+    }
+    .alert.show  { display: block; }
+    .alert-error {
+      background: #ffebee;
+      border: 1.5px solid #ef9a9a;
+      color: #b71c1c;
+    }
+
+    /* Lockout banner */
+    .lockout {
+      display: none;
+      background: #fff8e1;
+      border: 1.5px solid #ffe082;
+      border-radius: 12px;
+      padding: 20px 16px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .lockout.show { display: block; }
+    .lockout-icon  { font-size: 32px; margin-bottom: 8px; }
+    .lockout-title { font-size: 15px; font-weight: 700; color: #e65100; }
+    .countdown-ring {
+      display: flex; align-items: center; justify-content: center;
+      margin: 12px 0 6px;
+    }
+    .countdown-num {
+      font-size: 44px; font-weight: 800; color: #e65100;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .countdown-sec { font-size: 14px; color: #e65100; margin-left: 4px; align-self: flex-end; margin-bottom: 6px; }
+    .lockout-sub { font-size: 12px; color: #bf360c; }
+
+    /* Fail dots */
+    .fail-row {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0 0;
+      flex-direction: column;
+    }
+    .fail-row.show { display: flex; }
+    .fail-label { font-size: 12px; color: #bbb; }
+    .dots {
+      display: flex; gap: 8px;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #e0e0e0;
+      transition: background .25s, transform .2s;
+    }
+    .dot.filled { background: #e53935; transform: scale(1.15); }
+
+    /* Button */
+    .btn-submit {
+      width: 100%; padding: 14px; margin-top: 4px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; letter-spacing: .4px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-submit:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(102,126,234,.4);
+    }
+    .btn-submit:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+    .btn-submit:disabled { background: linear-gradient(135deg, #ccc, #aaa); cursor: not-allowed; transform: none; }
+
+    .footer-note {
+      text-align: center; margin-top: 22px;
+      font-size: 13px; color: #aaa;
+    }
+    .footer-note a { color: #667eea; font-weight: 600; text-decoration: none; }
+    .footer-note a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-icon">🏥</div>
+    <h1>HealthCare</h1>
+    <p>개인 맞춤 의료 기록 관리 플랫폼</p>
+  </div>
+
+  <!-- 잠금 배너 -->
+  <div class="lockout" id="lockout">
+    <div class="lockout-icon">🔒</div>
+    <div class="lockout-title">로그인이 잠겼습니다</div>
+    <div class="countdown-ring">
+      <span class="countdown-num" id="countdown">30</span>
+      <span class="countdown-sec">초</span>
+    </div>
+    <div class="lockout-sub">후 다시 시도할 수 있습니다</div>
+  </div>
+
+  <!-- 오류 메시지 -->
+  <div class="alert alert-error" id="alertBox"></div>
+
+  <form id="loginForm" novalidate>
+    <!-- 이메일 -->
+    <div class="form-group">
+      <label for="email" class="field-label">이메일 <span class="req">*</span></label>
+      <div class="input-wrap">
+        <input type="email" id="email" placeholder="example@email.com" autocomplete="email">
+      </div>
+      <div class="err-msg" id="emailErr"></div>
+    </div>
+
+    <!-- 비밀번호 -->
+    <div class="form-group">
+      <label for="pw" class="field-label">비밀번호 <span class="req">*</span></label>
+      <div class="input-wrap">
+        <input type="password" id="pw" placeholder="비밀번호를 입력하세요" maxlength="12" autocomplete="current-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="toggle-eye" id="eyePw">👁</span>
+      </div>
+      <div class="err-msg" id="pwErr"></div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;margin-top:-4px;">
+      <input type="checkbox" id="rememberMe"
+             style="width:16px;height:16px;accent-color:#667eea;cursor:pointer;">
+      <label for="rememberMe" style="font-size:13px;color:#888;cursor:pointer;">로그인 상태 유지</label>
+    </div>
+    <button type="submit" class="btn-submit" id="submitBtn">로그인</button>
+  </form>
+
+  <!-- 실패 횟수 표시 -->
+  <div class="fail-row" id="failRow">
+    <span class="fail-label">로그인 실패 횟수 (5회 초과 시 30초 잠금)</span>
+    <div class="dots" id="dots">
+      <div class="dot" id="d0"></div>
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+      <div class="dot" id="d3"></div>
+      <div class="dot" id="d4"></div>
+    </div>
+  </div>
+
+  <p class="footer-note">계정이 없으신가요? <a href="register.html">회원가입</a></p>
+</div>
+
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  const emailEl  = $('email');
+  const pwEl     = $('pw');
+  const submitBtn = $('submitBtn');
+
+  // ── 회원가입에서 넘어온 이메일 자동 입력 ──
+  const prefill = sessionStorage.getItem('hc_prefill_email');
+  if (prefill) { emailEl.value = prefill; sessionStorage.removeItem('hc_prefill_email'); }
+
+  // ── 눈 토글 ──
+  $('eyePw').addEventListener('click', e => {
+    e.preventDefault();
+    const show = pwEl.type === 'password';
+    pwEl.type = show ? 'text' : 'password';
+    $('eyePw').textContent = show ? '🙈' : '👁';
+    pwEl.focus();
+  });
+
+  // ── 유저 데이터 ──
+  function loadUsers() {
+    try { return JSON.parse(localStorage.getItem('hc_users') || '[]'); }
+    catch { return []; }
+  }
+
+  function decodePassword(encoded) {
+    try {
+      const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    } catch { return ''; }
+  }
+
+  // ── 잠금 상태 (sessionStorage) ──
+  const LOCK_KEY  = 'hc_login_fail';
+  const MAX_FAILS = 5;
+  const LOCK_MS   = 30_000;
+
+  function getState() {
+    try { return JSON.parse(sessionStorage.getItem(LOCK_KEY)) || { count: 0, lockUntil: null }; }
+    catch { return { count: 0, lockUntil: null }; }
+  }
+  function setState(s) { sessionStorage.setItem(LOCK_KEY, JSON.stringify(s)); }
+  function clearState() { sessionStorage.removeItem(LOCK_KEY); }
+
+  // ── 실패 도트 UI ──
+  function updateDots(count) {
+    for (let i = 0; i < 5; i++) $(`d${i}`).classList.toggle('filled', i < count);
+    $('failRow').classList.toggle('show', count > 0);
+  }
+
+  // ── 오류 메시지 ──
+  function showAlert(msg) {
+    const el = $('alertBox'); el.textContent = msg; el.classList.add('show');
+  }
+  function clearAlert() { $('alertBox').classList.remove('show'); }
+  function showFieldErr(id, msg) {
+    const el = $(id); el.textContent = msg; el.classList.add('show');
+    $(id.replace('Err', '')).classList.add('is-error');
+  }
+  function clearFieldErr(id) {
+    $(id).classList.remove('show');
+    $(id.replace('Err', '')).classList.remove('is-error');
+  }
+
+  // ── 잠금 카운트다운 ──
+  let timer = null;
+
+  function startCountdown(lockUntil) {
+    if (timer) { clearInterval(timer); timer = null; }
+    const lockEl = $('lockout');
+    const cdEl   = $('countdown');
+
+    lockEl.classList.add('show');
+    submitBtn.disabled   = true;
+    emailEl.disabled     = true;
+    pwEl.disabled        = true;
+
+    function tick() {
+      const remaining = Math.ceil((lockUntil - Date.now()) / 1000);
+      if (remaining <= 0) {
+        clearInterval(timer); timer = null;
+        lockEl.classList.remove('show');
+        submitBtn.disabled = false;
+        emailEl.disabled   = false;
+        pwEl.disabled      = false;
+        clearState();
+        updateDots(0);
+        clearAlert();
+        cdEl.textContent = '30';
+        return;
+      }
+      cdEl.textContent = remaining;
+    }
+    tick();
+    timer = setInterval(tick, 200);
+  }
+
+  // ── 페이지 로드 시 기존 잠금 복원 ──
+  (function init() {
+    const s = getState();
+    updateDots(s.count);
+    if (s.lockUntil && Date.now() < s.lockUntil) {
+      showAlert('로그인 시도 횟수를 초과했습니다. 잠금이 해제될 때까지 기다려 주세요.');
+      startCountdown(s.lockUntil);
+    }
+  })();
+
+  // ── 폼 제출 ──
+  $('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    clearAlert();
+    clearFieldErr('emailErr');
+    clearFieldErr('pwErr');
+
+    // 잠금 중이면 차단
+    const s = getState();
+    if (s.lockUntil && Date.now() < s.lockUntil) return;
+
+    const email = emailEl.value.trim();
+    const pw    = pwEl.value;
+
+    if (!email) { showFieldErr('emailErr', '이메일을 입력해 주세요.'); return; }
+    if (!pw)    { showFieldErr('pwErr',    '비밀번호를 입력해 주세요.'); return; }
+
+    // 사용자 검증
+    const users   = loadUsers();
+    const matched = users.find(u =>
+      u.email.toLowerCase() === email.toLowerCase() && decodePassword(u.password) === pw);
+
+    if (!matched) {
+      const newCount = s.count + 1;
+      const newState = { count: newCount, lockUntil: null };
+
+      if (newCount >= MAX_FAILS) {
+        newState.lockUntil = Date.now() + LOCK_MS;
+        setState(newState);
+        updateDots(newCount);
+        startCountdown(newState.lockUntil);
+        showAlert('로그인 시도 횟수를 초과했습니다. 30초 후 다시 시도해 주세요.');
+      } else {
+        setState(newState);
+        updateDots(newCount);
+        const left = MAX_FAILS - newCount;
+        showAlert(`이메일 또는 비밀번호가 올바르지 않습니다. (${left}회 남음)`);
+      }
+      return;
+    }
+
+    // 로그인 성공
+    clearState();
+
+    // 최근 로그인 시각 업데이트
+    const allUsers   = loadUsers();
+    const idx        = allUsers.findIndex(u => u.email.toLowerCase() === matched.email.toLowerCase());
+    const lastLoginAt = new Date().toISOString();
+    if (idx !== -1) {
+      allUsers[idx].lastLoginAt = lastLoginAt;
+      localStorage.setItem('hc_users', JSON.stringify(allUsers));
+    }
+
+    const userInfo = {
+      name: matched.name, email: matched.email,
+      joinedAt: matched.joinedAt, lastLoginAt,
+    };
+    sessionStorage.setItem('hc_current_user', JSON.stringify(userInfo));
+    if (document.getElementById('rememberMe')?.checked)
+      localStorage.setItem('hc_remember_user', JSON.stringify(userInfo));
+
+    window.location.href = 'main.html';
+  });
+</script>
+
+</body>
+</html>

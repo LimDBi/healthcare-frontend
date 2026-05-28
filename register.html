@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>회원가입 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+      padding: 44px 40px 36px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .header-icon { font-size: 52px; }
+    .header h1 { font-size: 22px; font-weight: 700; color: #222; margin-top: 10px; }
+    .header p  { font-size: 13px; color: #999; margin-top: 4px; }
+
+    /* Form groups */
+    .form-group { margin-bottom: 22px; }
+
+    .label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+    .label span { font-size: 13px; font-weight: 600; color: #444; }
+    .label span .req { color: #e53935; margin-left: 2px; }
+    .char-count { font-size: 11px; color: #bbb; transition: color .2s; }
+    .char-count.warn { color: #ff7043; }
+
+    .input-wrap { position: relative; }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #333;
+      background: #fafafa;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    input:focus {
+      border-color: #667eea;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(102,126,234,.12);
+    }
+    input.is-error   { border-color: #e53935; background: #fff8f8; }
+    input.is-success { border-color: #43a047; background: #f6fff6; }
+
+    .toggle-eye {
+      position: absolute; right: 13px; top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer; font-size: 17px; color: #bbb;
+      user-select: none; line-height: 1;
+      transition: color .15s;
+    }
+    .toggle-eye:hover { color: #667eea; }
+
+    .err-msg {
+      display: none;
+      margin-top: 5px;
+      font-size: 12px;
+      color: #e53935;
+    }
+    .err-msg.show { display: block; }
+
+    /* Password strength */
+    .strength { display: none; margin-top: 7px; }
+    .strength-bar {
+      height: 4px; border-radius: 2px;
+      background: #eee; overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%; border-radius: 2px;
+      width: 0; transition: width .3s, background .3s;
+    }
+    .strength-txt { font-size: 11px; margin-top: 3px; }
+
+    /* Terms */
+    .terms-box {
+      background: #f7f7f9;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+    }
+    .terms-scroll {
+      max-height: 90px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: #777;
+      line-height: 1.7;
+      margin-bottom: 12px;
+      padding-right: 4px;
+    }
+    .terms-scroll::-webkit-scrollbar { width: 4px; }
+    .terms-scroll::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+
+    .check-row {
+      display: flex; align-items: center; gap: 9px; cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 17px; height: 17px;
+      accent-color: #667eea;
+      cursor: pointer;
+    }
+    .check-row span { font-size: 13px; font-weight: 500; color: #444; }
+
+    /* Submit button */
+    .btn-submit {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; letter-spacing: .4px;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+    }
+    .btn-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(102,126,234,.4);
+    }
+    .btn-submit:active { transform: translateY(0); box-shadow: none; }
+
+    .footer-note {
+      text-align: center; margin-top: 20px;
+      font-size: 13px; color: #aaa;
+    }
+    .footer-note a { color: #667eea; font-weight: 600; text-decoration: none; }
+    .footer-note a:hover { text-decoration: underline; }
+
+    /* ── Modal ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.52);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px 36px 32px;
+      max-width: 340px; width: 90%;
+      text-align: center;
+      transform: scale(.85);
+      transition: transform .25s;
+    }
+    .overlay.open .modal { transform: scale(1); }
+
+    .modal-icon { font-size: 56px; }
+    .modal h2   { font-size: 20px; font-weight: 700; color: #222; margin: 12px 0 6px; }
+    .modal p    { font-size: 13px; color: #999; line-height: 1.6; }
+
+    .modal-info {
+      background: #f6f7fb;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 18px 0 22px;
+      text-align: left;
+    }
+    .info-row {
+      display: flex; justify-content: space-between;
+      font-size: 13px; margin-bottom: 7px;
+    }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-k { color: #aaa; }
+    .info-v { color: #333; font-weight: 600; max-width: 180px; word-break: break-all; text-align: right; }
+
+    .btn-ok {
+      width: 100%; padding: 12px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff; border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 700;
+      cursor: pointer;
+      transition: box-shadow .15s;
+    }
+    .btn-ok:hover { box-shadow: 0 6px 20px rgba(102,126,234,.4); }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-icon">🏥</div>
+    <h1>HealthCare</h1>
+    <p>개인 맞춤 의료 기록 관리 플랫폼</p>
+  </div>
+
+  <form id="regForm" novalidate>
+
+    <!-- 이름 -->
+    <div class="form-group">
+      <div class="label">
+        <label for="name" style="font-size:13px;font-weight:600;color:#444;">이름 <span class="req">*</span></label>
+        <span class="char-count" id="nameCnt">0/10</span>
+      </div>
+      <div class="input-wrap">
+        <input type="text" id="name" placeholder="이름을 입력하세요" maxlength="10" autocomplete="name">
+      </div>
+      <div class="err-msg" id="nameErr"></div>
+    </div>
+
+    <!-- 이메일 -->
+    <div class="form-group">
+      <div class="label">
+        <label for="email" style="font-size:13px;font-weight:600;color:#444;">이메일 <span class="req">*</span></label>
+      </div>
+      <div class="input-wrap">
+        <input type="email" id="email" placeholder="example@email.com" autocomplete="email">
+      </div>
+      <div class="err-msg" id="emailErr"></div>
+    </div>
+
+    <!-- 비밀번호 -->
+    <div class="form-group">
+      <div class="label">
+        <label for="pw" style="font-size:13px;font-weight:600;color:#444;">비밀번호 <span class="req">*</span></label>
+        <span class="char-count" id="pwCnt">0/12</span>
+      </div>
+      <div class="input-wrap">
+        <input type="password" id="pw" placeholder="비밀번호 입력 (4~12자)" maxlength="12" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="toggle-eye" data-target="pw" id="eyePw">👁</span>
+      </div>
+      <div class="strength" id="strengthBox">
+        <div class="strength-bar"><div class="strength-fill" id="sFill"></div></div>
+        <div class="strength-txt" id="sTxt"></div>
+      </div>
+      <div class="err-msg" id="pwErr"></div>
+    </div>
+
+    <!-- 비밀번호 확인 -->
+    <div class="form-group">
+      <div class="label">
+        <label for="pwc" style="font-size:13px;font-weight:600;color:#444;">비밀번호 확인 <span class="req">*</span></label>
+      </div>
+      <div class="input-wrap">
+        <input type="password" id="pwc" placeholder="비밀번호를 한 번 더 입력하세요" maxlength="12" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span class="toggle-eye" data-target="pwc" id="eyePwc">👁</span>
+      </div>
+      <div class="err-msg" id="pwcErr"></div>
+    </div>
+
+    <!-- 이용약관 -->
+    <div class="terms-box">
+      <div class="terms-scroll">
+        <strong>이용약관 (제1조 – 목적)</strong><br>
+        본 서비스는 사용자의 개인 의료 기록을 안전하게 관리하기 위한 플랫폼입니다.<br><br>
+        <strong>개인정보 수집 및 이용 (제2조)</strong><br>
+        수집 항목: 이메일, 이름, 건강 정보<br>
+        이용 목적: 서비스 제공 및 개인 맞춤 건강 정보 제공<br>
+        보유 기간: 회원 탈퇴 시까지<br><br>
+        <strong>의료 정보 보호 (제3조)</strong><br>
+        입력된 의료 정보는 사용자 동의 없이 제3자에게 제공되지 않습니다. 모든 데이터는 암호화하여 안전하게 보관됩니다.
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="terms">
+        <span>이용약관 및 개인정보 처리방침에 동의합니다</span>
+      </label>
+      <div class="err-msg" id="termsErr"></div>
+    </div>
+
+    <button type="submit" class="btn-submit">회원가입 완료</button>
+  </form>
+
+  <p class="footer-note">이미 계정이 있으신가요? <a href="login.html">로그인</a></p>
+</div>
+
+<!-- 성공 모달 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <h2>가입 완료!</h2>
+    <p>환영합니다! 회원가입이<br>성공적으로 완료되었습니다.</p>
+    <div class="modal-info">
+      <div class="info-row">
+        <span class="info-k">이름</span>
+        <span class="info-v" id="mName"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-k">이메일</span>
+        <span class="info-v" id="mEmail"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-k">가입일시</span>
+        <span class="info-v" id="mDate"></span>
+      </div>
+    </div>
+    <button class="btn-ok" id="btnOk">확인</button>
+  </div>
+</div>
+
+<script>
+  // ── DOM refs ──
+  const $ = id => document.getElementById(id);
+  const nameEl   = $('name');
+  const emailEl  = $('email');
+  const pwEl     = $('pw');
+  const pwcEl    = $('pwc');
+  const termsEl  = $('terms');
+
+  // ── Char counters ──
+  nameEl.addEventListener('input', () => {
+    const n = nameEl.value.length;
+    const el = $('nameCnt');
+    el.textContent = n + '/10';
+    el.classList.toggle('warn', n >= 8);
+    if (n > 0) validateName(false);
+  });
+
+  pwEl.addEventListener('input', () => {
+    const n = pwEl.value.length;
+    const el = $('pwCnt');
+    el.textContent = n + '/12';
+    el.classList.toggle('warn', n >= 10);
+    renderStrength(pwEl.value);
+    if (n > 0) validatePw(false);
+  });
+
+  // ── Eye toggles ──
+  document.querySelectorAll('.toggle-eye').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      const inp = $(btn.dataset.target);
+      const hidden = inp.type === 'password';
+      inp.type = hidden ? 'text' : 'password';
+      btn.textContent = hidden ? '🙈' : '👁';
+      inp.focus();
+    });
+  });
+
+  // ── Password strength ──
+  const LEVELS = [
+    { label: '매우 약함', color: '#ef5350', w: '16%' },
+    { label: '약함',     color: '#ff7043', w: '33%' },
+    { label: '보통',     color: '#ffca28', w: '55%' },
+    { label: '강함',     color: '#66bb6a', w: '77%' },
+    { label: '매우 강함', color: '#43a047', w: '100%'},
+  ];
+
+  function renderStrength(pw) {
+    const box = $('strengthBox');
+    if (!pw) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+
+    let score = 0;
+    if (pw.length >= 6)              score++;
+    if (pw.length >= 9)              score++;
+    if (/[A-Z]/.test(pw))           score++;
+    if (/[0-9]/.test(pw))           score++;
+    if (/[^A-Za-z0-9]/.test(pw))    score++;
+
+    const lv = LEVELS[Math.min(score, 4)];
+    $('sFill').style.cssText = `width:${lv.w};background:${lv.color}`;
+    const txt = $('sTxt');
+    txt.textContent = '비밀번호 강도: ' + lv.label;
+    txt.style.color = lv.color;
+  }
+
+  // ── Validation helpers ──
+  function setErr(id, msg) {
+    const el = $(id); el.textContent = msg; el.classList.add('show');
+  }
+  function clrErr(id) {
+    const el = $(id); el.textContent = ''; el.classList.remove('show');
+  }
+  function setState(inp, state) {
+    inp.classList.remove('is-error', 'is-success');
+    if (state) inp.classList.add(state);
+  }
+
+  // ── Individual validators ──
+  function validateName(strict = true) {
+    const v = nameEl.value.trim();
+    if (!v) {
+      if (strict) { setErr('nameErr', '이름을 입력해 주세요.'); setState(nameEl, 'is-error'); }
+      return false;
+    }
+    if (v.length > 10) {
+      setErr('nameErr', '이름은 10자 이내로 입력해 주세요.'); setState(nameEl, 'is-error');
+      return false;
+    }
+    clrErr('nameErr'); setState(nameEl, 'is-success');
+    return true;
+  }
+
+  function validateEmail(strict = true) {
+    const v = emailEl.value.trim();
+    if (!v) {
+      if (strict) { setErr('emailErr', '이메일을 입력해 주세요.'); setState(emailEl, 'is-error'); }
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      setErr('emailErr', '올바른 이메일 형식이 아닙니다.'); setState(emailEl, 'is-error');
+      return false;
+    }
+    const users = loadUsers();
+    if (users.some(u => u.email === v)) {
+      setErr('emailErr', '이미 가입된 이메일입니다.'); setState(emailEl, 'is-error');
+      return false;
+    }
+    clrErr('emailErr'); setState(emailEl, 'is-success');
+    return true;
+  }
+
+  function validatePw(strict = true) {
+    const v = pwEl.value;
+    if (!v) {
+      if (strict) { setErr('pwErr', '비밀번호를 입력해 주세요.'); setState(pwEl, 'is-error'); }
+      return false;
+    }
+    if (v.length < 4) {
+      setErr('pwErr', '비밀번호는 4자 이상이어야 합니다.'); setState(pwEl, 'is-error');
+      return false;
+    }
+    if (v.length > 12) {
+      setErr('pwErr', '비밀번호는 12자 이내로 입력해 주세요.'); setState(pwEl, 'is-error');
+      return false;
+    }
+    clrErr('pwErr'); setState(pwEl, 'is-success');
+    return true;
+  }
+
+  function validatePwc(strict = true) {
+    const v = pwcEl.value;
+    if (!v) {
+      if (strict) { setErr('pwcErr', '비밀번호 확인을 입력해 주세요.'); setState(pwcEl, 'is-error'); }
+      return false;
+    }
+    if (v !== pwEl.value) {
+      setErr('pwcErr', '비밀번호가 일치하지 않습니다.'); setState(pwcEl, 'is-error');
+      return false;
+    }
+    clrErr('pwcErr'); setState(pwcEl, 'is-success');
+    return true;
+  }
+
+  function validateTerms() {
+    if (!termsEl.checked) {
+      setErr('termsErr', '이용약관에 동의해 주세요.');
+      return false;
+    }
+    clrErr('termsErr');
+    return true;
+  }
+
+  // ── Live blur/input validators ──
+  emailEl.addEventListener('blur', () => { if (emailEl.value) validateEmail(true); });
+  pwcEl.addEventListener('input', () => { if (pwcEl.value) validatePwc(false); });
+
+  // ── localStorage ──
+  function loadUsers() {
+    try { return JSON.parse(localStorage.getItem('hc_users') || '[]'); }
+    catch { return []; }
+  }
+
+  function saveUser(user) {
+    const users = loadUsers();
+    users.push(user);
+    localStorage.setItem('hc_users', JSON.stringify(users));
+  }
+
+  // ── Form submit ──
+  $('regForm').addEventListener('submit', e => {
+    e.preventDefault();
+
+    const ok = [validateName(), validateEmail(), validatePw(), validatePwc(), validateTerms()]
+                 .every(Boolean);
+    if (!ok) return;
+
+    const user = {
+      name:     nameEl.value.trim(),
+      email:    emailEl.value.trim(),
+      password: (function(pw) {
+        const bytes = new TextEncoder().encode(pw);
+        let bin = '';
+        bytes.forEach(b => bin += String.fromCharCode(b));
+        return btoa(bin);
+      })(pwEl.value),
+      joinedAt:     new Date().toISOString(),
+      lastLoginAt:  null,
+      guardianEmail: null,
+      dependents:   [],
+    };
+    saveUser(user);
+    sessionStorage.setItem('hc_prefill_email', user.email);
+    openModal(user);
+  });
+
+  // ── Modal ──
+  const pad = n => String(n).padStart(2, '0');
+
+  function openModal(user) {
+    $('mName').textContent  = user.name;
+    $('mEmail').textContent = user.email;
+
+    const d = new Date(user.joinedAt);
+    $('mDate').textContent =
+      `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ` +
+      `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    $('overlay').classList.add('open');
+  }
+
+  function closeModal() {
+    $('overlay').classList.remove('open');
+    $('regForm').reset();
+    ['name','email','pw','pwc'].forEach(id => setState($(id), null));
+
+    // 카운터 및 warn 클래스 초기화
+    const nameCnt = $('nameCnt');
+    nameCnt.textContent = '0/10';
+    nameCnt.classList.remove('warn');
+    const pwCnt = $('pwCnt');
+    pwCnt.textContent = '0/12';
+    pwCnt.classList.remove('warn');
+
+    // 비밀번호 input type 및 눈 아이콘 원복
+    pwEl.type  = 'password'; $('eyePw').textContent  = '👁';
+    pwcEl.type = 'password'; $('eyePwc').textContent = '👁';
+
+    $('strengthBox').style.display = 'none';
+    ['nameErr','emailErr','pwErr','pwcErr','termsErr'].forEach(clrErr);
+  }
+
+  $('btnOk').addEventListener('click', () => { closeModal(); window.location.href = 'login.html'; });
+  $('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeModal(); });
+</script>
+
+</body>
+</html>

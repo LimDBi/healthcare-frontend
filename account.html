@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>계정 관리 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+    .page-wrap { max-width: 500px; margin: 0 auto; }
+
+    /* ── nav ── */
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .back-link {
+      color: rgba(255,255,255,.9); text-decoration: none;
+      font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .back-link:hover { color: #fff; }
+    .nav-logo { font-size: 15px; font-weight: 700; color: rgba(255,255,255,.9); }
+    .btn-nav {
+      padding: 6px 14px;
+      background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4);
+      border-radius: 20px; color: #fff; font-size: 12px;
+      cursor: pointer; transition: background .15s;
+    }
+    .btn-nav:hover { background: rgba(255,255,255,.3); }
+
+    .page-title { margin-bottom: 20px; }
+    .page-title h1 { font-size: 22px; font-weight: 700; color: #fff; }
+    .page-title p  { font-size: 13px; color: rgba(255,255,255,.7); margin-top: 4px; }
+
+    /* ── cards ── */
+    .card {
+      background: #fff; border-radius: 16px;
+      padding: 22px 20px; margin-bottom: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.12);
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 18px; padding-bottom: 14px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .card-icon  { font-size: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; color: #222; }
+
+    /* ── info rows ── */
+    .info-row {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 46px; border-bottom: 1px solid #f8f8f8;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { font-size: 13px; color: #aaa; min-width: 80px; flex-shrink: 0; }
+    .info-val { font-size: 14px; color: #333; font-weight: 500; text-align: right; flex: 1; }
+
+    /* ── name edit ── */
+    .name-view { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; }
+    .name-edit { display: none; align-items: center; gap: 6px; flex: 1; }
+    .name-edit.on { display: flex; }
+    .name-view.off { display: none; }
+    .inline-input {
+      flex: 1; max-width: 160px;
+      padding: 7px 10px; border: 2px solid #667eea;
+      border-radius: 8px; font-size: 13px; color: #333;
+      outline: none; text-align: right;
+    }
+    .field-err { font-size: 11px; color: #e53935; margin: 2px 0 6px; display: none; text-align: right; }
+    .field-err.on { display: block; }
+
+    /* ── buttons ── */
+    .btn {
+      padding: 6px 12px; border: none; border-radius: 7px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all .15s;
+    }
+    .btn-ghost   { background: #f2f2f2; color: #555; }
+    .btn-ghost:hover { background: #e5e5e5; }
+    .btn-primary { background: #667eea; color: #fff; }
+    .btn-primary:hover { background: #5a6fd6; }
+    .btn-text    { background: transparent; color: #aaa; border: 1px solid #e8e8e8; }
+    .btn-text:hover { color: #555; }
+    .btn-unlink  { background: #fff0f0; color: #e53935; border: 1px solid #ffcdd2; }
+    .btn-unlink:hover { background: #ffebee; }
+    .btn-danger  { background: #fff0f0; color: #c62828; border: 1px solid #ffcdd2; }
+    .btn-danger:hover { background: #ffcdd2; }
+
+    /* ── guardian / dependent badges ── */
+    .sub-label {
+      font-size: 11px; font-weight: 700; color: #bbb;
+      text-transform: uppercase; letter-spacing: .5px;
+      margin-bottom: 10px;
+    }
+    .link-badge {
+      display: flex; align-items: center; justify-content: space-between;
+      border-radius: 10px; padding: 11px 14px; margin-bottom: 8px;
+    }
+    .guardian-color  { background: #ede7f6; border: 1px solid #d1c4e9; }
+    .dependent-color { background: #e3f2fd; border: 1px solid #bbdefb; }
+    .badge-label { font-size: 11px; color: #999; margin-bottom: 2px; }
+    .badge-email { font-size: 13px; font-weight: 600; color: #222; word-break: break-all; }
+
+    /* ── connect form ── */
+    .connect-row { display: flex; gap: 8px; margin-top: 12px; }
+    .connect-input {
+      flex: 1; padding: 9px 12px;
+      border: 2px solid #e8e8e8; border-radius: 9px;
+      font-size: 13px; color: #333; outline: none;
+      transition: border-color .2s;
+    }
+    .connect-input:focus { border-color: #667eea; }
+
+    .empty-msg {
+      text-align: center; padding: 14px 0;
+      color: #ccc; font-size: 13px;
+    }
+    .empty-msg .em-icon { display: block; font-size: 24px; margin-bottom: 4px; }
+
+    .danger-text { font-size: 13px; color: #888; line-height: 1.6; margin-bottom: 14px; }
+
+    /* ── delete modal ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.52);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: #fff; border-radius: 20px;
+      padding: 34px 30px; max-width: 340px; width: 90%;
+      text-align: center;
+      transform: scale(.85); transition: transform .25s;
+    }
+    .overlay.open .modal { transform: scale(1); }
+    .modal-icon { font-size: 44px; }
+    .modal h2   { font-size: 18px; font-weight: 700; color: #222; margin: 10px 0 6px; }
+    .modal p    { font-size: 13px; color: #888; line-height: 1.6; margin-bottom: 16px; }
+    .verify-label { font-size: 12px; color: #666; text-align: left; margin-bottom: 5px; }
+    .verify-input {
+      width: 100%; padding: 10px 12px;
+      border: 2px solid #e0e0e0; border-radius: 9px;
+      font-size: 13px; color: #333; outline: none;
+      transition: border-color .2s;
+    }
+    .verify-input:focus { border-color: #e53935; }
+    .verify-err {
+      font-size: 11px; color: #e53935; text-align: left;
+      margin: 4px 0 12px; display: none;
+    }
+    .verify-err.on { display: block; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 8px; }
+    .btn-mcancel {
+      flex: 1; padding: 11px;
+      background: #f5f5f5; color: #666; border: none;
+      border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mcancel:hover { background: #ebebeb; }
+    .btn-mdel {
+      flex: 1; padding: 11px;
+      background: #e53935; color: #fff; border: none;
+      border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mdel:hover { background: #c62828; }
+
+    /* ── toast ── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #333; color: #fff;
+      padding: 12px 20px; border-radius: 24px;
+      font-size: 13px; font-weight: 500;
+      z-index: 200; white-space: nowrap;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.ok  { background: #388e3c; }
+    .toast.err { background: #c62828; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <nav class="topnav">
+    <a href="main.html" class="back-link">← 메인으로</a>
+    <span class="nav-logo">🏥 HealthCare</span>
+    <button class="btn-nav" id="logoutBtn">로그아웃</button>
+  </nav>
+
+  <div class="page-title">
+    <h1>계정 관리</h1>
+    <p>내 계정 정보와 보호자 연결을 관리합니다</p>
+  </div>
+
+  <!-- ── 카드 1: 프로필 ── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">👤</span>
+      <span class="card-title">내 계정 정보</span>
+    </div>
+
+    <div class="info-row">
+      <span class="info-key">이름</span>
+      <div class="name-view" id="nameView">
+        <span class="info-val" id="nameVal"></span>
+        <button class="btn btn-ghost" id="nameEditBtn">편집</button>
+      </div>
+      <div class="name-edit" id="nameEdit">
+        <input type="text" class="inline-input" id="nameInput"
+               maxlength="10" autocomplete="off" placeholder="최대 10자">
+        <button class="btn btn-primary" id="nameSaveBtn">저장</button>
+        <button class="btn btn-text"    id="nameCancelBtn">취소</button>
+      </div>
+    </div>
+    <div class="field-err" id="nameErr"></div>
+
+    <div class="info-row">
+      <span class="info-key">이메일</span>
+      <span class="info-val" id="emailVal"></span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">가입일</span>
+      <span class="info-val" id="joinedVal"></span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">최근 로그인</span>
+      <span class="info-val" id="lastLoginVal"></span>
+    </div>
+  </div>
+
+  <!-- ── 카드 2: 보호자 연결 ── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">🔗</span>
+      <span class="card-title">보호자 계정 연결</span>
+    </div>
+
+    <div class="sub-label">나의 보호자</div>
+    <div id="guardianArea"></div>
+    <div class="connect-row" id="guardianForm">
+      <input type="email" class="connect-input" id="guardianInput"
+             placeholder="보호자 이메일 입력" autocomplete="off">
+      <button class="btn btn-primary" id="guardianConnBtn">연결</button>
+    </div>
+    <div class="field-err" id="guardianErr"></div>
+
+    <div class="sub-label" style="margin-top:20px;">내가 보호 중인 계정</div>
+    <div id="dependentsArea"></div>
+  </div>
+
+  <!-- ── 카드 3: 위험 구역 ── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">⚠️</span>
+      <span class="card-title" style="color:#c62828;">위험 구역</span>
+    </div>
+    <p class="danger-text">
+      회원 탈퇴 시 계정 정보 및 모든 데이터가 영구 삭제되며 복구할 수 없습니다.
+      보호자 연결도 모두 자동 해제됩니다.
+    </p>
+    <button class="btn btn-danger" id="deleteBtn"
+            style="width:100%;padding:11px;font-size:13px;">회원 탈퇴</button>
+  </div>
+
+</div>
+
+<!-- 탈퇴 확인 모달 -->
+<div class="overlay" id="delOverlay">
+  <div class="modal">
+    <div class="modal-icon">⚠️</div>
+    <h2>정말 탈퇴하시겠습니까?</h2>
+    <p>이 작업은 되돌릴 수 없습니다.<br>가입 이메일을 입력하여 확인해 주세요.</p>
+    <div class="verify-label">이메일 확인</div>
+    <input type="email" class="verify-input" id="verifyInput"
+           placeholder="가입한 이메일 주소" autocomplete="off" autocorrect="off">
+    <div class="verify-err" id="verifyErr">이메일이 일치하지 않습니다.</div>
+    <div class="modal-btns">
+      <button class="btn-mcancel" id="delCancelBtn">취소</button>
+      <button class="btn-mdel"    id="delConfirmBtn">탈퇴 확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ── 인증 ── */
+function getUser() {
+  try {
+    const s = sessionStorage.getItem('hc_current_user');
+    if (s) return JSON.parse(s);
+    const r = localStorage.getItem('hc_remember_user');
+    if (r) { sessionStorage.setItem('hc_current_user', r); return JSON.parse(r); }
+  } catch {}
+  return null;
+}
+const me = getUser();
+if (!me) { window.location.href = 'login.html'; throw 0; }
+
+/* ── Storage helpers ── */
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem('hc_users') || '[]'); }
+  catch { return []; }
+}
+function saveUsers(list) { localStorage.setItem('hc_users', JSON.stringify(list)); }
+
+function emailEq(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
+
+function getStored(email) {
+  return loadUsers().find(u => emailEq(u.email, email)) ?? null;
+}
+function patchUser(email, patch) {
+  const list = loadUsers();
+  const i = list.findIndex(u => emailEq(u.email, email));
+  if (i === -1) return false;
+  list[i] = { ...list[i], ...patch };
+  saveUsers(list);
+  return true;
+}
+
+/* ── Session sync ── */
+function syncSession(patch) {
+  Object.assign(me, patch);
+  const json = JSON.stringify(me);
+  sessionStorage.setItem('hc_current_user', json);
+  if (localStorage.getItem('hc_remember_user'))
+    localStorage.setItem('hc_remember_user', json);
+}
+
+/* ── Toast ── */
+let _tt = null;
+function toast(msg, type = '') {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ── Date helpers ── */
+const pad2 = n => String(n).padStart(2, '0');
+function fmtDate(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${pad2(d.getMonth()+1)}.${pad2(d.getDate())}`;
+}
+function fmtDateTime(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return `${fmtDate(iso)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/* ── XSS guard ── */
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ════════════════════════════════════
+   프로필
+════════════════════════════════════ */
+function renderProfile() {
+  const u = getStored(me.email) || me;
+  $('nameVal').textContent      = u.name;
+  $('emailVal').textContent     = u.email;
+  $('joinedVal').textContent    = fmtDate(u.joinedAt);
+  $('lastLoginVal').textContent = fmtDateTime(u.lastLoginAt) || '이번이 최초 로그인';
+}
+
+/* 이름 편집 */
+$('nameEditBtn').onclick = () => {
+  $('nameView').classList.add('off');
+  $('nameEdit').classList.add('on');
+  $('nameInput').value = $('nameVal').textContent;
+  $('nameInput').focus();
+};
+
+function cancelEdit() {
+  $('nameView').classList.remove('off');
+  $('nameEdit').classList.remove('on');
+  $('nameErr').classList.remove('on');
+}
+$('nameCancelBtn').onclick = cancelEdit;
+
+function commitName() {
+  const val = $('nameInput').value.trim();
+  const err = $('nameErr');
+  if (!val)         { err.textContent = '이름을 입력해 주세요.';          err.classList.add('on'); return; }
+  if (val.length > 10) { err.textContent = '이름은 10자 이내로 입력해 주세요.'; err.classList.add('on'); return; }
+  err.classList.remove('on');
+  patchUser(me.email, { name: val });
+  syncSession({ name: val });
+  $('nameVal').textContent = val;
+  cancelEdit();
+  toast('이름이 변경되었습니다.', 'ok');
+}
+$('nameSaveBtn').onclick = commitName;
+$('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter')  commitName();
+  if (e.key === 'Escape') cancelEdit();
+});
+
+/* ════════════════════════════════════
+   보호자 연결
+════════════════════════════════════ */
+function renderGuardians() {
+  const u          = getStored(me.email);
+  const gEmail     = u?.guardianEmail ?? null;
+  const dependents = u?.dependents    ?? [];
+
+  /* 나의 보호자 */
+  const gArea = $('guardianArea');
+  const gForm = $('guardianForm');
+  if (gEmail) {
+    gArea.innerHTML = `
+      <div class="link-badge guardian-color">
+        <div>
+          <div class="badge-label">보호자 계정</div>
+          <div class="badge-email">${esc(gEmail)}</div>
+        </div>
+        <button class="btn btn-unlink" id="unlinkGuardianBtn">연결 해제</button>
+      </div>`;
+    gForm.style.display = 'none';
+    $('unlinkGuardianBtn').onclick = () => unlinkGuardian(gEmail);
+  } else {
+    gArea.innerHTML = `<div class="empty-msg"><span class="em-icon">🔓</span>연결된 보호자가 없습니다</div>`;
+    gForm.style.display = '';
+  }
+
+  /* 내가 보호 중인 계정 */
+  const dArea = $('dependentsArea');
+  if (!dependents.length) {
+    dArea.innerHTML = `<div class="empty-msg"><span class="em-icon">👶</span>보호 중인 계정이 없습니다</div>`;
+  } else {
+    dArea.innerHTML = dependents.map(email => `
+      <div class="link-badge dependent-color" data-dep="${esc(email)}">
+        <div>
+          <div class="badge-label">피보호자 계정</div>
+          <div class="badge-email">${esc(email)}</div>
+        </div>
+        <button class="btn btn-unlink dep-unlink-btn">연결 해제</button>
+      </div>`).join('');
+    dArea.querySelectorAll('.dep-unlink-btn').forEach(btn => {
+      btn.onclick = () => unlinkDependent(btn.closest('[data-dep]').dataset.dep);
+    });
+  }
+}
+
+/* 보호자 연결 */
+$('guardianConnBtn').onclick = connectGuardian;
+$('guardianInput').addEventListener('keydown', e => { if (e.key === 'Enter') connectGuardian(); });
+
+function connectGuardian() {
+  const val  = $('guardianInput').value.trim();
+  const err  = $('guardianErr');
+  const fail = msg => { err.textContent = msg; err.classList.add('on'); };
+  err.classList.remove('on');
+
+  if (!val) return fail('보호자 이메일을 입력해 주세요.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return fail('올바른 이메일 형식이 아닙니다.');
+  if (emailEq(val, me.email)) return fail('자신의 계정은 보호자로 설정할 수 없습니다.');
+
+  const target = getStored(val);
+  if (!target) return fail('해당 이메일로 가입된 계정이 없습니다.');
+
+  /* 순환 참조 방지 */
+  if ((target.dependents || []).some(e => emailEq(e, me.email)))
+    return fail('이미 내가 해당 계정의 보호자입니다.');
+
+  patchUser(me.email, { guardianEmail: target.email });
+
+  const deps = [...(target.dependents || [])];
+  if (!deps.some(e => emailEq(e, me.email))) deps.push(me.email);
+  patchUser(target.email, { dependents: deps });
+
+  $('guardianInput').value = '';
+  renderGuardians();
+  toast('보호자 계정이 연결되었습니다.', 'ok');
+}
+
+function unlinkGuardian(gEmail) {
+  patchUser(me.email, { guardianEmail: null });
+  const g = getStored(gEmail);
+  if (g) {
+    const deps = (g.dependents || []).filter(e => !emailEq(e, me.email));
+    patchUser(gEmail, { dependents: deps });
+  }
+  renderGuardians();
+  toast('보호자 연결이 해제되었습니다.');
+}
+
+function unlinkDependent(depEmail) {
+  patchUser(depEmail, { guardianEmail: null });
+  const u    = getStored(me.email);
+  const deps = (u?.dependents || []).filter(e => !emailEq(e, depEmail));
+  patchUser(me.email, { dependents: deps });
+  renderGuardians();
+  toast('연결이 해제되었습니다.');
+}
+
+/* ════════════════════════════════════
+   회원 탈퇴
+════════════════════════════════════ */
+$('deleteBtn').onclick = () => {
+  $('verifyInput').value = '';
+  $('verifyErr').classList.remove('on');
+  $('delOverlay').classList.add('open');
+  setTimeout(() => $('verifyInput').focus(), 280);
+};
+
+function closeDelModal() { $('delOverlay').classList.remove('open'); }
+$('delCancelBtn').onclick = closeDelModal;
+$('delOverlay').onclick = e => { if (e.target === $('delOverlay')) closeDelModal(); };
+
+$('delConfirmBtn').onclick = () => {
+  const input = $('verifyInput').value.trim();
+  const err   = $('verifyErr');
+  if (!emailEq(input, me.email)) { err.classList.add('on'); return; }
+  err.classList.remove('on');
+
+  /* 보호자 관계 정리 */
+  const stored = getStored(me.email);
+  if (stored?.guardianEmail) {
+    const g = getStored(stored.guardianEmail);
+    if (g) patchUser(g.email, { dependents: (g.dependents||[]).filter(e => !emailEq(e, me.email)) });
+  }
+  (stored?.dependents || []).forEach(dep => patchUser(dep, { guardianEmail: null }));
+
+  /* 계정 삭제 */
+  saveUsers(loadUsers().filter(u => !emailEq(u.email, me.email)));
+  sessionStorage.removeItem('hc_current_user');
+  localStorage.removeItem('hc_remember_user');
+  window.location.href = 'register.html';
+};
+
+/* ── 로그아웃 ── */
+$('logoutBtn').onclick = () => {
+  sessionStorage.removeItem('hc_current_user');
+  localStorage.removeItem('hc_remember_user');
+  window.location.href = 'login.html';
+};
+
+/* ── 초기 렌더 ── */
+renderProfile();
+renderGuardians();
+</script>
+</body>
+</html>
