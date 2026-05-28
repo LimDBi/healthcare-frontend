@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>파일 업로드 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh; padding: 20px 14px 48px;
+    }
+    .page { max-width: 680px; margin: 0 auto; }
+
+    /* ── topbar ── */
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .logo   { font-size:16px; font-weight:700; color:#fff; }
+    .top-actions { display:flex; gap:8px; }
+    .btn-top { padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; transition:background .15s; }
+    .btn-outline { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4); color:#fff; }
+    .btn-outline:hover { background:rgba(255,255,255,.3); }
+    .btn-solid { background:#fff; color:#667eea; border:none; font-weight:700; }
+    .btn-solid:hover { background:rgba(255,255,255,.9); }
+
+    /* ── quick nav ── */
+    .qnav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .qn {
+      padding:8px 16px; border-radius:20px;
+      background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+      color:rgba(255,255,255,.8); font-size:13px; font-weight:500;
+      text-decoration:none; transition:all .15s;
+    }
+    .qn:hover { background:rgba(255,255,255,.28); color:#fff; }
+    .qn.on { background:#fff; color:#667eea; font-weight:700; border-color:#fff; }
+
+    /* ── cards ── */
+    .card { background:#fff; border-radius:16px; padding:18px 18px 20px; margin-bottom:14px; box-shadow:0 4px 20px rgba(0,0,0,.12); }
+    .card-hd { display:flex; align-items:center; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #f0f0f0; }
+    .card-icon { font-size:17px; }
+    .card-ttl  { font-size:14px; font-weight:700; color:#222; }
+
+    /* ── category selector ── */
+    .cat-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+    .cat-btn {
+      padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600;
+      border:1.5px solid #e0e0e0; background:#fff; color:#888;
+      cursor:pointer; transition:all .15s; font-family:inherit;
+    }
+    .cat-btn:hover { border-color:#667eea; color:#667eea; }
+    .cat-btn.on  { background:#667eea; border-color:#667eea; color:#fff; }
+
+    /* ── drop zone ── */
+    .drop-zone {
+      border:2px dashed #c5cae9; border-radius:14px; padding:36px 20px;
+      text-align:center; cursor:pointer; transition:all .2s; background:#f8f9ff;
+      position:relative;
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color:#667eea; background:#eef1ff; }
+    .dz-icon { font-size:40px; display:block; margin-bottom:12px; }
+    .dz-title { font-size:15px; font-weight:600; color:#444; margin-bottom:6px; }
+    .dz-sub   { font-size:12px; color:#aaa; line-height:1.6; }
+    .dz-btn {
+      display:inline-block; margin-top:14px;
+      padding:10px 24px; background:linear-gradient(135deg,#667eea,#764ba2);
+      color:#fff; border:none; border-radius:20px; font-size:13px;
+      font-weight:600; cursor:pointer; transition:box-shadow .15s; font-family:inherit;
+    }
+    .dz-btn:hover { box-shadow:0 4px 14px rgba(102,126,234,.4); }
+    #fileInput { display:none; }
+
+    .size-note { font-size:11px; color:#bbb; text-align:center; margin-top:10px; }
+
+    /* ── upload queue ── */
+    .queue-wrap { display:flex; flex-direction:column; gap:8px; margin-bottom:4px; }
+    .queue-item { background:#f8f9ff; border:1px solid #e8eaf6; border-radius:10px; padding:11px 14px; }
+    .qi-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .qi-name  { font-size:13px; font-weight:600; color:#333; max-width:70%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .qi-pct   { font-size:12px; color:#667eea; font-weight:700; }
+    .qi-pct.done { color:#388e3c; }
+    .qi-pct.err  { color:#e53935; }
+    .progress-bar { height:6px; background:#e8eaf6; border-radius:3px; overflow:hidden; }
+    .progress-fill {
+      height:100%; border-radius:3px;
+      background:linear-gradient(90deg,#667eea,#764ba2);
+      transition:width .1s linear;
+    }
+    .progress-fill.done { background:#388e3c; }
+    .progress-fill.err  { background:#e53935; }
+
+    /* ── filter tabs ── */
+    .filter-bar { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+    .filter-btn {
+      padding:5px 12px; border-radius:20px; font-size:12px; font-weight:500;
+      border:1.5px solid #e0e0e0; background:#fff; color:#888;
+      cursor:pointer; transition:all .15s; font-family:inherit;
+    }
+    .filter-btn:hover { border-color:#667eea; color:#667eea; }
+    .filter-btn.on  { background:#f0f4ff; border-color:#667eea; color:#667eea; font-weight:700; }
+    .filter-cnt { display:inline-block; background:currentColor; color:#fff; border-radius:20px;
+      padding:0 6px; font-size:10px; margin-left:4px; opacity:.8; }
+
+    /* ── file grid ── */
+    .file-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+    .file-card {
+      background:#fff; border:1px solid #e8eaf6; border-radius:12px;
+      overflow:hidden; transition:box-shadow .15s;
+    }
+    .file-card:hover { box-shadow:0 4px 16px rgba(102,126,234,.15); }
+
+    .fc-thumb {
+      width:100%; height:110px; overflow:hidden;
+      background:#f0f4ff; display:flex; align-items:center; justify-content:center;
+      cursor:pointer; position:relative;
+    }
+    .fc-thumb img { width:100%; height:100%; object-fit:cover; }
+    .fc-thumb .fc-type-icon { font-size:36px; }
+    .fc-thumb .hover-overlay {
+      position:absolute; inset:0; background:rgba(102,126,234,.18);
+      display:flex; align-items:center; justify-content:center;
+      opacity:0; transition:opacity .2s; font-size:22px;
+    }
+    .fc-thumb:hover .hover-overlay { opacity:1; }
+
+    .fc-body { padding:10px 10px 8px; }
+    .fc-name { font-size:12px; font-weight:600; color:#333; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:3px; }
+    .fc-meta { font-size:11px; color:#aaa; margin-bottom:2px; }
+    .fc-cat  { display:inline-block; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:600; background:#ede7f6; color:#5e35b1; margin-bottom:6px; }
+    .fc-cat.처방전   { background:#e8f5e9; color:#2e7d32; }
+    .fc-cat.검사결과 { background:#fff3e0; color:#e65100; }
+    .fc-cat.건강검진 { background:#e3f2fd; color:#1565c0; }
+    .fc-cat.기타     { background:#f5f5f5; color:#666; }
+
+    .fc-ocr-snippet { font-size:11px; color:#888; margin-bottom:6px; max-height:32px; overflow:hidden; line-height:1.4; }
+
+    .fc-actions { display:flex; gap:4px; }
+    .fc-btn { flex:1; padding:5px 0; border:none; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .fc-btn-ocr { background:#f0f4ff; color:#667eea; }
+    .fc-btn-ocr:hover { background:#e0eaff; }
+    .fc-btn-del { background:#fff0f0; color:#e53935; }
+    .fc-btn-del:hover { background:#ffebee; }
+
+    .empty-st { text-align:center; padding:40px 0; color:#ccc; }
+    .empty-st .ei { font-size:36px; display:block; margin-bottom:10px; }
+    .empty-st p   { font-size:13px; }
+
+    /* ── modals ── */
+    .overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:flex; align-items:center; justify-content:center;
+      z-index:100; opacity:0; pointer-events:none; transition:opacity .25s;
+    }
+    .overlay.open { opacity:1; pointer-events:all; }
+
+    /* preview */
+    .preview-box {
+      position:relative; max-width:90vw; max-height:90vh;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .preview-box img { max-width:90vw; max-height:88vh; border-radius:12px; box-shadow:0 8px 40px rgba(0,0,0,.4); }
+    .preview-close {
+      position:absolute; top:-14px; right:-14px;
+      width:34px; height:34px; background:#fff; border:none; border-radius:50%;
+      font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 2px 10px rgba(0,0,0,.2); transition:background .15s;
+    }
+    .preview-close:hover { background:#f5f5f5; }
+
+    /* OCR modal */
+    .modal-box {
+      background:#fff; border-radius:20px; padding:26px 22px;
+      max-width:420px; width:92%; transform:scale(.85); transition:transform .25s; max-height:88vh; overflow-y:auto;
+    }
+    .overlay.open .modal-box { transform:scale(1); }
+    .modal-ttl { font-size:16px; font-weight:700; color:#222; margin-bottom:8px; }
+    .ocr-notice { background:#fff3e0; border:1px solid #ffe082; border-radius:9px; padding:10px 13px; font-size:12px; color:#e65100; margin-bottom:14px; line-height:1.5; }
+    .ftextarea { width:100%; padding:10px 12px; border:2px solid #e8e8e8; border-radius:9px; font-size:13px; color:#333; outline:none; background:#fafafa; resize:vertical; min-height:120px; font-family:inherit; transition:border-color .2s; }
+    .ftextarea:focus { border-color:#667eea; background:#fff; }
+    .modal-btns { display:flex; gap:10px; margin-top:16px; }
+    .btn-mc { flex:1; padding:11px; background:#f5f5f5; color:#666; border:none; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .btn-mc:hover { background:#ebebeb; }
+    .btn-ms { flex:2; padding:11px; background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn-ms:hover { box-shadow:0 4px 14px rgba(102,126,234,.4); }
+
+    /* ── storage bar ── */
+    .storage-bar-wrap { margin-top:12px; }
+    .storage-lbl { display:flex; justify-content:space-between; font-size:11px; color:#aaa; margin-bottom:4px; }
+    .storage-bar { height:4px; background:#f0f0f0; border-radius:2px; overflow:hidden; }
+    .storage-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#667eea,#764ba2); transition:width .3s; }
+    .storage-fill.warn  { background:#ff9800; }
+    .storage-fill.danger{ background:#e53935; }
+
+    /* ── toast ── */
+    .toast {
+      position:fixed; bottom:22px; left:50%;
+      transform:translateX(-50%) translateY(90px);
+      background:#333; color:#fff; padding:10px 20px;
+      border-radius:24px; font-size:13px; font-weight:500;
+      z-index:200; white-space:nowrap;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.ok   { background:#388e3c; }
+    .toast.err  { background:#c62828; }
+
+    @media(max-width:480px) {
+      .file-grid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- topbar -->
+  <div class="topbar">
+    <div class="logo">🏥 HealthCare</div>
+    <div class="top-actions">
+      <a href="account.html" class="btn-top btn-outline">계정 관리</a>
+      <button class="btn-top btn-solid" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- quick nav -->
+  <div class="qnav">
+    <a href="main.html"    class="qn">🩺 내 건강 정보</a>
+    <a href="medical.html" class="qn">📋 진료 기록</a>
+    <a href="upload.html"  class="qn on">📁 파일 업로드</a>
+  </div>
+
+  <!-- ── 업로드 카드 (FFJ-06) ── -->
+  <div class="card">
+    <div class="card-hd"><span class="card-icon">📤</span><span class="card-ttl">파일 업로드</span></div>
+
+    <!-- 카테고리 선택 -->
+    <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:8px;">카테고리 선택</div>
+    <div class="cat-bar" id="catBar"></div>
+
+    <!-- 드래그앤드롭 영역 -->
+    <div class="drop-zone" id="dropZone">
+      <span class="dz-icon">📂</span>
+      <div class="dz-title">파일을 드래그하거나 버튼을 클릭하세요</div>
+      <div class="dz-sub">이미지 (JPG · PNG · GIF · WebP) 및 PDF 지원<br>최대 20MB / 파일</div>
+      <button class="dz-btn" id="selectBtn">파일 선택</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*,application/pdf" multiple>
+
+    <div class="size-note">⚠️ 데모 환경: 이미지는 압축 썸네일로 저장됩니다. 실서비스는 AWS S3 연동 필요.</div>
+
+    <!-- 저장 공간 표시 -->
+    <div class="storage-bar-wrap" id="storageWrap">
+      <div class="storage-lbl">
+        <span>localStorage 사용량</span>
+        <span id="storageText"></span>
+      </div>
+      <div class="storage-bar"><div class="storage-fill" id="storageFill"></div></div>
+    </div>
+  </div>
+
+  <!-- ── 업로드 진행률 (FFJ-07) ── -->
+  <div id="queueSection" style="display:none">
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">⏳</span><span class="card-ttl">업로드 중</span></div>
+      <div class="queue-wrap" id="queueList"></div>
+    </div>
+  </div>
+
+  <!-- ── 업로드된 파일 목록 ── -->
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-icon">🗂️</span>
+      <span class="card-ttl">업로드된 파일</span>
+      <span id="totalCount" style="font-size:12px;color:#aaa;margin-left:4px;"></span>
+    </div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div id="fileGrid" class="file-grid"></div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- 이미지 미리보기 모달 -->
+<div class="overlay" id="previewOverlay">
+  <div class="preview-box">
+    <img id="previewImg" src="" alt="">
+    <button class="preview-close" id="previewClose">×</button>
+  </div>
+</div>
+
+<!-- OCR 텍스트 모달 (FBF-24) -->
+<div class="overlay" id="ocrOverlay">
+  <div class="modal-box">
+    <div class="modal-ttl">📝 OCR / 텍스트 메모</div>
+    <div class="ocr-notice">
+      💡 자동 OCR 추출(PyTorch EasyOCR)은 백엔드 서버 연동 시 지원됩니다.<br>
+      현재는 텍스트를 직접 입력하여 저장할 수 있습니다.
+    </div>
+    <textarea class="ftextarea" id="ocrTextarea" placeholder="이미지에서 확인한 텍스트를 직접 입력하세요."></textarea>
+    <div class="modal-btns">
+      <button class="btn-mc" id="ocrCancelBtn">취소</button>
+      <button class="btn-ms" id="ocrSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ── auth ── */
+const user = (() => {
+  try {
+    const s = sessionStorage.getItem('hc_current_user');
+    if (s) return JSON.parse(s);
+    const r = localStorage.getItem('hc_remember_user');
+    if (r) { sessionStorage.setItem('hc_current_user', r); return JSON.parse(r); }
+  } catch {}
+  return null;
+})();
+if (!user) { window.location.href = 'login.html'; throw 0; }
+
+$('logoutBtn').onclick = () => {
+  sessionStorage.removeItem('hc_current_user');
+  localStorage.removeItem('hc_remember_user');
+  window.location.href = 'login.html';
+};
+
+/* ── storage ── */
+const FILE_KEY = `hc_files_${user.email.toLowerCase()}`;
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+
+function loadFiles() {
+  try { return JSON.parse(localStorage.getItem(FILE_KEY)) || []; }
+  catch { return []; }
+}
+function saveFiles(list) {
+  try { localStorage.setItem(FILE_KEY, JSON.stringify(list)); }
+  catch (e) {
+    if (e.name === 'QuotaExceededError')
+      throw new Error('QUOTA');
+    throw e;
+  }
+}
+
+/* ── utils ── */
+const uid   = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const p2    = n  => String(n).padStart(2,'0');
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtD(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`;
+}
+function fmtSize(n) {
+  if (n < 1024)           return n + ' B';
+  if (n < 1024*1024)      return (n/1024).toFixed(1) + ' KB';
+  return (n/(1024*1024)).toFixed(1) + ' MB';
+}
+
+/* ── toast ── */
+let _tt = null;
+function toast(msg, type='') {
+  const e = $('toast'); e.textContent = msg;
+  e.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(_tt); _tt = setTimeout(() => e.classList.remove('show'), 2800);
+}
+
+/* ════════════════════════════════════
+   CATEGORIES
+════════════════════════════════════ */
+const CATS = ['진단서','처방전','검사결과','건강검진','기타'];
+let selectedCat = '기타';
+
+function initCatBar() {
+  $('catBar').innerHTML = CATS.map(c =>
+    `<button class="cat-btn${c===selectedCat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`
+  ).join('');
+  $('catBar').querySelectorAll('.cat-btn').forEach(btn => {
+    btn.onclick = () => {
+      selectedCat = btn.dataset.c;
+      $('catBar').querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('on', b===btn));
+    };
+  });
+}
+
+/* ════════════════════════════════════
+   UPLOAD QUEUE STATE
+════════════════════════════════════ */
+let queue = []; // { id, name, size, progress, status }
+
+/* ════════════════════════════════════
+   DROP ZONE (FFJ-06)
+════════════════════════════════════ */
+const dropZone = $('dropZone');
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  processFiles([...e.dataTransfer.files]);
+});
+$('selectBtn').onclick = e => { e.stopPropagation(); $('fileInput').click(); };
+dropZone.onclick = () => $('fileInput').click();
+$('fileInput').addEventListener('change', e => { processFiles([...e.target.files]); e.target.value=''; });
+
+function processFiles(files) {
+  const valid   = files.filter(f => f.type.startsWith('image/') || f.type==='application/pdf');
+  const invalid = files.filter(f => !f.type.startsWith('image/') && f.type!=='application/pdf');
+  const tooBig  = valid.filter(f => f.size > MAX_FILE_SIZE);
+  const ok      = valid.filter(f => f.size <= MAX_FILE_SIZE);
+
+  if (invalid.length) toast(`${invalid.length}개 파일은 지원하지 않는 형식입니다.`);
+  if (tooBig.length)  toast(`${tooBig.map(f=>f.name).join(', ')}: 20MB 초과로 업로드 불가`);
+  if (!ok.length) return;
+
+  ok.forEach(f => startUpload(f));
+}
+
+/* ════════════════════════════════════
+   UPLOAD LOGIC (FBF-22 / FBF-23)
+   + PROGRESS BAR (FFJ-07)
+════════════════════════════════════ */
+async function animateProgress(item, from, to, ms) {
+  const steps = 16;
+  const dt = ms / steps;
+  const dp = (to - from) / steps;
+  for (let i = 1; i <= steps; i++) {
+    await delay(dt);
+    item.progress = Math.min(100, from + dp * i);
+    renderQueue();
+  }
+}
+
+async function startUpload(file) {
+  const qItem = { id: uid(), name: file.name, size: file.size, progress: 0, status: 'uploading' };
+  queue.push(qItem);
+  renderQueue();
+
+  // 1단계: 파일 읽기 (0 → 40%)
+  await animateProgress(qItem, 0, 40, 350);
+
+  // 2단계: 처리 (이미지 리사이즈 / PDF 메타데이터)
+  let thumbnail = null;
+  if (file.type.startsWith('image/')) {
+    try { thumbnail = await resizeImg(file, 500); }
+    catch { thumbnail = null; }
+  }
+  await animateProgress(qItem, 40, 80, 300);
+
+  // 3단계: 저장 (80 → 100%)
+  const record = {
+    id:         uid(),
+    name:       file.name,
+    size:       file.size,
+    type:       file.type,
+    category:   selectedCat,
+    uploadedAt: new Date().toISOString(),
+    thumbnail,
+    ocrText:    '',
+  };
+
+  try {
+    const list = loadFiles();
+    list.push(record);
+    saveFiles(list);
+  } catch (e) {
+    qItem.status = 'error';
+    renderQueue();
+    toast(`저장 공간 부족. 파일을 삭제 후 다시 시도하세요.`, 'err');
+    await delay(2200);
+    queue = queue.filter(q => q.id !== qItem.id);
+    renderQueue();
+    return;
+  }
+
+  await animateProgress(qItem, 80, 100, 200);
+  qItem.status = 'done';
+  renderQueue();
+
+  await delay(700);
+  queue = queue.filter(q => q.id !== qItem.id);
+  renderQueue();
+  renderAll();
+  updateStorage();
+  toast(`${file.name} 업로드 완료`, 'ok');
+}
+
+/* ── 이미지 리사이즈 (FBF-22) ── */
+function resizeImg(file, maxPx) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = e => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxPx || h > maxPx) {
+          if (w >= h) { h = Math.round(h * maxPx / w); w = maxPx; }
+          else        { w = Math.round(w * maxPx / h); h = maxPx; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.75));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ════════════════════════════════════
+   RENDER: 업로드 큐 (FFJ-07)
+════════════════════════════════════ */
+function renderQueue() {
+  const sec = $('queueSection');
+  sec.style.display = queue.length ? '' : 'none';
+  if (!queue.length) return;
+
+  $('queueList').innerHTML = queue.map(q => {
+    const isDone = q.status === 'done';
+    const isErr  = q.status === 'error';
+    const pct    = Math.round(q.progress);
+    const cls    = isDone ? 'done' : isErr ? 'err' : '';
+    const label  = isDone ? '완료 ✓' : isErr ? '실패 ✗' : `${pct}%`;
+    return `
+      <div class="queue-item">
+        <div class="qi-head">
+          <span class="qi-name">${esc(q.name)}</span>
+          <span class="qi-pct ${cls}">${label}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${cls}" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════
+   RENDER: 파일 목록 + 필터
+════════════════════════════════════ */
+let activeCat = '전체';
+
+function renderAll() {
+  renderFilterBar();
+  renderFiles();
+}
+
+function renderFilterBar() {
+  const files = loadFiles();
+  const counts = { '전체': files.length };
+  CATS.forEach(c => { counts[c] = files.filter(f => f.category === c).length; });
+
+  const tabs = ['전체', ...CATS];
+  $('filterBar').innerHTML = tabs
+    .filter(t => t==='전체' || counts[t] > 0)
+    .map(t => `
+      <button class="filter-btn${t===activeCat?' on':''}" data-f="${esc(t)}">
+        ${esc(t)}<span class="filter-cnt" style="background:${t===activeCat?'#667eea':'#bbb'}">${counts[t]}</span>
+      </button>`).join('');
+
+  $('filterBar').querySelectorAll('.filter-btn').forEach(btn => {
+    btn.onclick = () => { activeCat = btn.dataset.f; renderAll(); };
+  });
+}
+
+function renderFiles() {
+  const all   = loadFiles().sort((a,b) => b.uploadedAt.localeCompare(a.uploadedAt));
+  const files = activeCat === '전체' ? all : all.filter(f => f.category === activeCat);
+
+  $('totalCount').textContent = `(총 ${all.length}개)`;
+
+  const grid = $('fileGrid');
+  if (!files.length) {
+    grid.innerHTML = `<div class="empty-st" style="grid-column:1/-1"><span class="ei">📁</span><p>${activeCat==='전체'?'업로드된 파일이 없습니다':activeCat+' 파일이 없습니다'}</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = files.map(f => {
+    const isImg  = f.type?.startsWith('image/');
+    const isPdf  = f.type === 'application/pdf';
+    const thumb  = isImg && f.thumbnail
+      ? `<img src="${f.thumbnail}" alt="${esc(f.name)}" loading="lazy">`
+      : `<span class="fc-type-icon">${isPdf ? '📄' : '📁'}</span>`;
+    const snippet = f.ocrText
+      ? `<div class="fc-ocr-snippet">${esc(f.ocrText.slice(0,60))}${f.ocrText.length>60?'…':''}</div>`
+      : '';
+
+    return `
+      <div class="file-card" data-id="${esc(f.id)}">
+        <div class="fc-thumb" data-preview="${isImg && f.thumbnail ? '1' : '0'}">
+          ${thumb}
+          <div class="hover-overlay">${isImg ? '🔍' : ''}</div>
+        </div>
+        <div class="fc-body">
+          <div class="fc-name" title="${esc(f.name)}">${esc(f.name)}</div>
+          <div class="fc-meta">${fmtSize(f.size)} · ${fmtD(f.uploadedAt)}</div>
+          <span class="fc-cat ${esc(f.category)}">${esc(f.category)}</span>
+          ${snippet}
+          <div class="fc-actions">
+            <button class="fc-btn fc-btn-ocr ocr-btn" title="OCR/메모">📝</button>
+            <button class="fc-btn fc-btn-del del-btn" title="삭제">삭제</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  /* 이벤트 바인딩 */
+  grid.querySelectorAll('.file-card').forEach(card => {
+    const id = card.dataset.id;
+
+    // 썸네일 클릭 → 미리보기
+    const thumb = card.querySelector('.fc-thumb');
+    if (thumb.dataset.preview === '1') {
+      thumb.onclick = () => {
+        const f = loadFiles().find(x => x.id === id);
+        if (f?.thumbnail) openPreview(f.thumbnail);
+      };
+    }
+
+    // OCR/메모
+    card.querySelector('.ocr-btn').onclick = () => openOcrModal(id);
+
+    // 삭제
+    card.querySelector('.del-btn').onclick = () => deleteFile(id);
+  });
+}
+
+/* ════════════════════════════════════
+   미리보기 모달
+════════════════════════════════════ */
+function openPreview(src) {
+  $('previewImg').src = src;
+  $('previewOverlay').classList.add('open');
+}
+$('previewClose').onclick = () => $('previewOverlay').classList.remove('open');
+$('previewOverlay').onclick = e => { if (e.target===$('previewOverlay')) $('previewOverlay').classList.remove('open'); };
+
+/* ════════════════════════════════════
+   OCR 텍스트 모달 (FBF-24)
+════════════════════════════════════ */
+let editingId = null;
+
+function openOcrModal(id) {
+  editingId = id;
+  const f = loadFiles().find(x => x.id === id);
+  $('ocrTextarea').value = f?.ocrText || '';
+  $('ocrOverlay').classList.add('open');
+  setTimeout(() => $('ocrTextarea').focus(), 300);
+}
+function closeOcrModal() { $('ocrOverlay').classList.remove('open'); editingId = null; }
+$('ocrCancelBtn').onclick = closeOcrModal;
+$('ocrOverlay').onclick = e => { if (e.target===$('ocrOverlay')) closeOcrModal(); };
+
+$('ocrSaveBtn').onclick = () => {
+  if (!editingId) return;
+  const list = loadFiles();
+  const idx  = list.findIndex(f => f.id === editingId);
+  if (idx !== -1) {
+    list[idx].ocrText = $('ocrTextarea').value.trim();
+    saveFiles(list);
+    closeOcrModal();
+    renderAll();
+    toast('텍스트가 저장되었습니다.', 'ok');
+  }
+};
+
+/* ════════════════════════════════════
+   파일 삭제
+════════════════════════════════════ */
+function deleteFile(id) {
+  const list = loadFiles().filter(f => f.id !== id);
+  saveFiles(list);
+  renderAll();
+  updateStorage();
+  toast('파일이 삭제되었습니다.');
+}
+
+/* ════════════════════════════════════
+   저장 공간 표시
+════════════════════════════════════ */
+function updateStorage() {
+  try {
+    let total = 0;
+    for (const k in localStorage) {
+      if (Object.prototype.hasOwnProperty.call(localStorage, k))
+        total += (localStorage.getItem(k)?.length || 0) * 2; // UTF-16
+    }
+    const limit  = 5 * 1024 * 1024; // 5MB estimated
+    const pct    = Math.min(100, (total / limit) * 100);
+    const fill   = $('storageFill');
+    fill.style.width = pct.toFixed(1) + '%';
+    fill.className   = 'storage-fill' + (pct>80?' danger':pct>60?' warn':'');
+    $('storageText').textContent = `${(total/1024).toFixed(0)}KB / ~5MB (${pct.toFixed(0)}%)`;
+  } catch {}
+}
+
+/* ── init ── */
+initCatBar();
+renderAll();
+updateStorage();
+</script>
+</body>
+</html>
