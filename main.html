@@ -201,6 +201,16 @@
     .toast.show { transform:translateX(-50%) translateY(0); }
     .toast.ok   { background:#388e3c; }
 
+    .qnav { display:flex; gap:8px; margin-bottom:14px; }
+    .qn {
+      padding:8px 16px; border-radius:20px;
+      background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+      color:rgba(255,255,255,.8); font-size:13px; font-weight:500;
+      text-decoration:none; transition:all .15s;
+    }
+    .qn:hover { background:rgba(255,255,255,.28); color:#fff; }
+    .qn.on { background:#fff; color:#667eea; font-weight:700; border-color:#fff; }
+
     @media (max-width:480px) {
       .f-grid, .f-grid.g3 { grid-template-columns:1fr; }
     }
@@ -216,6 +226,12 @@
       <a href="account.html" class="btn-top btn-outline">계정 관리</a>
       <button class="btn-top btn-solid" id="logoutBtn">로그아웃</button>
     </div>
+  </div>
+
+  <!-- quick nav -->
+  <div class="qnav">
+    <a href="main.html"    class="qn on">🩺 내 건강 정보</a>
+    <a href="medical.html" class="qn">📋 진료 기록</a>
   </div>
 
   <!-- greeting -->

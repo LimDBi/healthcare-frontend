@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>진료 기록 관리 | HealthCare</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh; padding: 20px 14px 48px;
+    }
+    .page { max-width: 680px; margin: 0 auto; }
+
+    /* ── topbar ── */
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .logo   { font-size:16px; font-weight:700; color:#fff; }
+    .top-actions { display:flex; gap:8px; }
+    .btn-top { padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; text-decoration:none; transition:background .15s; }
+    .btn-outline { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4); color:#fff; }
+    .btn-outline:hover { background:rgba(255,255,255,.3); }
+    .btn-solid { background:#fff; color:#667eea; border:none; font-weight:700; }
+    .btn-solid:hover { background:rgba(255,255,255,.9); }
+
+    /* ── quick nav ── */
+    .qnav { display:flex; gap:8px; margin-bottom:14px; }
+    .qn {
+      padding:8px 16px; border-radius:20px;
+      background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+      color:rgba(255,255,255,.8); font-size:13px; font-weight:500;
+      text-decoration:none; transition:all .15s;
+    }
+    .qn:hover { background:rgba(255,255,255,.28); color:#fff; }
+    .qn.on { background:#fff; color:#667eea; font-weight:700; border-color:#fff; }
+
+    /* ── cards ── */
+    .card { background:#fff; border-radius:16px; padding:18px 18px 20px; margin-bottom:14px; box-shadow:0 4px 20px rgba(0,0,0,.12); }
+    .card-hd { display:flex; align-items:center; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #f0f0f0; }
+    .card-icon { font-size:17px; }
+    .card-ttl  { font-size:14px; font-weight:700; color:#222; }
+
+    /* ── list view ── */
+    .list-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .list-title { font-size:18px; font-weight:700; color:#fff; }
+    .btn-new { padding:9px 18px; background:#fff; color:#667eea; border:none; border-radius:20px; font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; }
+    .btn-new:hover { box-shadow:0 4px 14px rgba(255,255,255,.3); }
+
+    .search-box { background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px; display:flex; align-items:center; gap:8px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+    .search-box input { flex:1; border:none; outline:none; font-size:14px; color:#333; font-family:inherit; background:transparent; }
+
+    .rec-card {
+      background:#fff; border-radius:14px; padding:16px 18px;
+      margin-bottom:10px; box-shadow:0 3px 14px rgba(0,0,0,.1);
+      cursor:pointer; transition:box-shadow .15s;
+    }
+    .rec-card:hover { box-shadow:0 6px 20px rgba(0,0,0,.15); }
+    .rec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+    .rec-hospital { font-size:15px; font-weight:700; color:#222; }
+    .rec-date     { font-size:12px; color:#aaa; }
+    .rec-dept-badge { display:inline-block; background:#ede7f6; color:#5e35b1; border-radius:20px; padding:2px 10px; font-size:11px; font-weight:600; margin-bottom:6px; }
+    .rec-diag  { font-size:13px; color:#555; margin-bottom:8px; }
+    .rec-footer { display:flex; align-items:center; justify-content:space-between; }
+    .rec-badges { display:flex; gap:6px; }
+    .badge { background:#f0f4ff; color:#667eea; border-radius:20px; padding:2px 9px; font-size:11px; font-weight:500; }
+    .badge.green { background:#e8f5e9; color:#2e7d32; }
+    .rec-actions { display:flex; gap:6px; }
+    .btn-sm { padding:5px 11px; border:none; border-radius:7px; font-size:11px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .btn-edit { background:#f0f4ff; color:#667eea; }
+    .btn-edit:hover { background:#e0eaff; }
+    .btn-del  { background:#fff0f0; color:#e53935; }
+    .btn-del:hover  { background:#ffebee; }
+
+    .empty-st { text-align:center; padding:48px 0; color:#ccc; }
+    .empty-st .ei { font-size:40px; display:block; margin-bottom:10px; }
+    .empty-st p   { font-size:14px; }
+
+    /* ── form view ── */
+    .form-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .btn-back { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4); color:#fff; padding:8px 16px; border-radius:20px; font-size:13px; cursor:pointer; transition:background .15s; font-family:inherit; }
+    .btn-back:hover { background:rgba(255,255,255,.3); }
+    .form-title { font-size:18px; font-weight:700; color:#fff; }
+    .btn-save-top { background:#fff; color:#667eea; border:none; padding:9px 20px; border-radius:20px; font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .btn-save-top:hover { box-shadow:0 4px 14px rgba(255,255,255,.3); }
+
+    /* ── form fields ── */
+    .f-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .full   { grid-column:1/-1; }
+    .fg { display:flex; flex-direction:column; gap:5px; }
+    .fg-lbl { font-size:12px; font-weight:600; color:#555; }
+    .finput, .fselect, .ftextarea {
+      padding:9px 11px; border:2px solid #e8e8e8; border-radius:9px;
+      font-size:13px; color:#333; outline:none; background:#fafafa;
+      transition:border-color .2s, box-shadow .2s; font-family:inherit;
+    }
+    .finput:focus, .fselect:focus, .ftextarea:focus {
+      border-color:#667eea; background:#fff; box-shadow:0 0 0 3px rgba(102,126,234,.1);
+    }
+    .ftextarea { resize:vertical; min-height:72px; }
+
+    /* ── prescriptions ── */
+    .pres-list { display:flex; flex-direction:column; gap:7px; margin-bottom:10px; }
+    .pres-item { background:#f8f9ff; border:1px solid #e8eaf6; border-radius:9px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; }
+    .pres-name   { font-size:13px; font-weight:600; color:#222; }
+    .pres-detail { font-size:11px; color:#999; margin-top:2px; }
+    .pres-add-row { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:8px; align-items:end; }
+
+    /* ── conflict warning ── */
+    .conflict-box {
+      background:#fff3e0; border:1.5px solid #ffb74d; border-radius:10px;
+      padding:12px 14px; margin-top:10px; display:none;
+    }
+    .conflict-box.on { display:block; }
+    .conflict-ttl { font-size:12px; font-weight:700; color:#e65100; margin-bottom:6px; }
+    .conflict-item { font-size:12px; color:#bf360c; margin-bottom:3px; }
+
+    /* ── image upload ── */
+    .drop-zone {
+      border:2px dashed #c5cae9; border-radius:12px; padding:24px;
+      text-align:center; cursor:pointer; transition:all .2s; background:#f8f9ff;
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color:#667eea; background:#f0f4ff; }
+    .drop-zone .dz-icon { font-size:32px; display:block; margin-bottom:8px; }
+    .drop-zone p { font-size:13px; color:#aaa; }
+    .drop-zone small { font-size:11px; color:#ccc; margin-top:4px; display:block; }
+    #imgFileInput { display:none; }
+
+    .img-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .img-thumb {
+      position:relative; width:90px; height:90px; border-radius:10px; overflow:hidden;
+      box-shadow:0 2px 8px rgba(0,0,0,.12);
+    }
+    .img-thumb img { width:100%; height:100%; object-fit:cover; }
+    .img-del {
+      position:absolute; top:4px; right:4px;
+      background:rgba(0,0,0,.55); color:#fff; border:none; border-radius:50%;
+      width:20px; height:20px; font-size:12px; cursor:pointer; line-height:1;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .img-name { font-size:10px; color:#999; text-align:center; margin-top:3px; max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ocr-note { background:#f0f4ff; border:1px solid #c5cae9; border-radius:8px; padding:9px 12px; font-size:12px; color:#667eea; margin-top:10px; }
+
+    /* ── voice memo ── */
+    .voice-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .btn-record {
+      padding:9px 18px; border-radius:20px; font-size:13px; font-weight:600;
+      border:none; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:6px; font-family:inherit;
+    }
+    .btn-record.idle { background:#f0f4ff; color:#667eea; }
+    .btn-record.idle:hover { background:#e0eaff; }
+    .btn-record.rec  { background:#e53935; color:#fff; animation:pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.4)} 50%{box-shadow:0 0 0 8px rgba(229,57,53,0)} }
+    .rec-timer { font-size:13px; color:#e53935; font-weight:600; display:none; }
+    .rec-timer.on { display:block; }
+    .voice-note { font-size:11px; color:#aaa; }
+
+    /* ── buttons ── */
+    .btn { padding:8px 16px; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; font-family:inherit; }
+    .btn-primary { background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; }
+    .btn-primary:hover { box-shadow:0 4px 14px rgba(102,126,234,.4); }
+    .btn-ghost { background:#f2f2f2; color:#555; }
+    .btn-ghost:hover { background:#e5e5e5; }
+    .save-row { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid #f0f0f0; }
+
+    /* ── delete modal ── */
+    .overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.52);
+      display:flex; align-items:center; justify-content:center;
+      z-index:100; opacity:0; pointer-events:none; transition:opacity .25s;
+    }
+    .overlay.open { opacity:1; pointer-events:all; }
+    .modal-box { background:#fff; border-radius:20px; padding:30px 26px; max-width:340px; width:90%; text-align:center; transform:scale(.85); transition:transform .25s; }
+    .overlay.open .modal-box { transform:scale(1); }
+    .modal-icon { font-size:44px; }
+    .modal-ttl { font-size:17px; font-weight:700; color:#222; margin:10px 0 6px; }
+    .modal-sub  { font-size:13px; color:#888; line-height:1.5; margin-bottom:18px; }
+    .modal-btns { display:flex; gap:10px; }
+    .btn-mc { flex:1; padding:11px; background:#f5f5f5; color:#666; border:none; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .btn-mc:hover { background:#ebebeb; }
+    .btn-md { flex:1; padding:11px; background:#e53935; color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn-md:hover { background:#c62828; }
+
+    /* ── toast ── */
+    .toast {
+      position:fixed; bottom:22px; left:50%;
+      transform:translateX(-50%) translateY(90px);
+      background:#333; color:#fff; padding:10px 20px;
+      border-radius:24px; font-size:13px; font-weight:500;
+      z-index:200; white-space:nowrap;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.ok   { background:#388e3c; }
+    .toast.warn { background:#f57c00; }
+
+    @media(max-width:480px) {
+      .f-grid { grid-template-columns:1fr; }
+      .pres-add-row { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- topbar -->
+  <div class="topbar">
+    <div class="logo">🏥 HealthCare</div>
+    <div class="top-actions">
+      <a href="account.html" class="btn-top btn-outline">계정 관리</a>
+      <button class="btn-top btn-solid" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- quick nav -->
+  <div class="qnav">
+    <a href="main.html"    class="qn">🩺 내 건강 정보</a>
+    <a href="medical.html" class="qn on">📋 진료 기록</a>
+  </div>
+
+  <!-- ═══════════ LIST VIEW ═══════════ -->
+  <div id="listView">
+    <div class="list-bar">
+      <div class="list-title">진료 기록 관리</div>
+      <button class="btn-new" id="newBtn">+ 새 진료 기록</button>
+    </div>
+
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchIn" placeholder="병원명, 진단, 증상으로 검색">
+    </div>
+
+    <div id="recList"></div>
+  </div>
+
+  <!-- ═══════════ FORM VIEW ═══════════ -->
+  <div id="formView" style="display:none">
+    <div class="form-head">
+      <button class="btn-back" id="backBtn">← 목록으로</button>
+      <div class="form-title" id="formTtl">새 진료 기록</div>
+      <button class="btn-save-top" id="saveTopBtn">저장</button>
+    </div>
+
+    <!-- 기본 진료 정보 (FFJ-05 / FBF-18) -->
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">🏥</span><span class="card-ttl">기본 진료 정보</span></div>
+      <div class="f-grid">
+        <div class="fg full">
+          <label class="fg-lbl">병원명 <span style="color:#e53935">*</span></label>
+          <input type="text" class="finput" id="r-hospital" placeholder="방문한 병원명">
+        </div>
+        <div class="fg">
+          <label class="fg-lbl">진료일 <span style="color:#e53935">*</span></label>
+          <input type="date" class="finput" id="r-date">
+        </div>
+        <div class="fg">
+          <label class="fg-lbl">진료과</label>
+          <select class="fselect" id="r-dept">
+            <option value="">선택</option>
+            <option>내과</option><option>외과</option><option>정형외과</option>
+            <option>신경과</option><option>신경외과</option><option>피부과</option>
+            <option>산부인과</option><option>소아청소년과</option><option>안과</option>
+            <option>이비인후과</option><option>치과</option><option>정신건강의학과</option>
+            <option>비뇨의학과</option><option>흉부외과</option><option>응급의학과</option>
+            <option>재활의학과</option><option>기타</option>
+          </select>
+        </div>
+        <div class="fg full">
+          <label class="fg-lbl">주증상</label>
+          <input type="text" class="finput" id="r-symptoms" placeholder="예: 두통, 발열, 기침">
+        </div>
+        <div class="fg full">
+          <label class="fg-lbl">진단 내용</label>
+          <textarea class="ftextarea" id="r-diagnosis" placeholder="의사의 진단 내용을 기록하세요."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 진료 내용 구조화 (FAC-02) -->
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">📋</span><span class="card-ttl">진료 내용 구조화</span><span style="font-size:11px;color:#aaa;margin-left:6px;">(LLM 자동 분류 대체 수동 입력)</span></div>
+      <div class="f-grid">
+        <div class="fg full">
+          <label class="fg-lbl">증상 상세</label>
+          <textarea class="ftextarea" id="r-sym-detail" placeholder="증상의 시작 시기, 정도, 특성 등 상세 기록"></textarea>
+        </div>
+        <div class="fg full">
+          <label class="fg-lbl">진단명</label>
+          <input type="text" class="finput" id="r-diag-name" placeholder="정확한 진단명 (예: 상기도 감염, 급성 위염)">
+        </div>
+        <div class="fg full">
+          <label class="fg-lbl">처방 요약</label>
+          <textarea class="ftextarea" id="r-presc-sum" placeholder="처방받은 약물 및 치료 요약"></textarea>
+        </div>
+        <div class="fg full">
+          <label class="fg-lbl">주의사항</label>
+          <textarea class="ftextarea" id="r-warnings" placeholder="의사가 안내한 주의사항, 생활 지도 등"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 처방 내역 (FBF-20 / FAC-03) -->
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">💊</span><span class="card-ttl">처방 내역</span></div>
+
+      <div id="presList" class="pres-list"></div>
+
+      <div class="pres-add-row" id="presAddRow">
+        <div class="fg">
+          <label class="fg-lbl">약물명</label>
+          <input type="text" class="finput" id="pa-name" placeholder="처방 약물명">
+        </div>
+        <div class="fg">
+          <label class="fg-lbl">용량</label>
+          <input type="text" class="finput" id="pa-dose" placeholder="예: 500mg">
+        </div>
+        <div class="fg">
+          <label class="fg-lbl">용법</label>
+          <input type="text" class="finput" id="pa-usage" placeholder="예: 하루 3회">
+        </div>
+        <div class="fg" style="justify-content:flex-end">
+          <label class="fg-lbl" style="visibility:hidden">추가</label>
+          <button class="btn btn-primary" id="addPresBtn">추가</button>
+        </div>
+      </div>
+
+      <!-- 약물 충돌 감지 (FAC-03) -->
+      <div class="conflict-box" id="conflictBox">
+        <div class="conflict-ttl">⚠️ 복용 중인 약물과 중복 감지</div>
+        <div id="conflictList"></div>
+        <div style="font-size:11px;color:#999;margin-top:6px;">* 정확한 성분 비교는 LLM 백엔드 연동이 필요합니다.</div>
+      </div>
+    </div>
+
+    <!-- 이미지 첨부 (FBF-19 / FBF-21) -->
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">📎</span><span class="card-ttl">진단서 / 처방전 이미지</span></div>
+      <div class="drop-zone" id="dropZone">
+        <span class="dz-icon">📄</span>
+        <p>이미지를 클릭하거나 드래그하여 업로드</p>
+        <small>JPG · PNG · PDF 지원 · 복수 선택 가능</small>
+      </div>
+      <input type="file" id="imgFileInput" accept="image/*,application/pdf" multiple>
+      <div class="img-grid" id="imgGrid"></div>
+      <div class="ocr-note">💡 OCR 자동 텍스트 추출은 백엔드(PyTorch EasyOCR) 연동 시 사용 가능합니다.</div>
+    </div>
+
+    <!-- 음성 메모 (FAC-01) -->
+    <div class="card">
+      <div class="card-hd"><span class="card-icon">🎤</span><span class="card-ttl">음성 메모</span><span style="font-size:11px;color:#aaa;margin-left:6px;">(STT 브라우저 내장)</span></div>
+      <div class="voice-row">
+        <button class="btn-record idle" id="recBtn">🎤 녹음 시작</button>
+        <span class="rec-timer" id="recTimer">00:00</span>
+        <span class="voice-note" id="voiceNote"></span>
+      </div>
+      <div class="fg">
+        <label class="fg-lbl">음성 인식 결과 / 메모</label>
+        <textarea class="ftextarea" id="r-voice" placeholder="녹음 버튼으로 음성 인식하거나 직접 메모를 입력하세요." style="min-height:90px;"></textarea>
+      </div>
+    </div>
+
+    <div class="save-row">
+      <button class="btn btn-ghost" id="cancelBtn">취소</button>
+      <button class="btn btn-primary" id="saveBtn">저장</button>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- 삭제 확인 모달 -->
+<div class="overlay" id="delOverlay">
+  <div class="modal-box">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-ttl">진료 기록 삭제</div>
+    <div class="modal-sub">이 진료 기록을 삭제하면<br>복구할 수 없습니다.</div>
+    <div class="modal-btns">
+      <button class="btn-mc" id="delCancelBtn">취소</button>
+      <button class="btn-md" id="delConfirmBtn">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const qs = s  => document.querySelectorAll(s);
+
+/* ── auth ── */
+const user = (() => {
+  try {
+    const s = sessionStorage.getItem('hc_current_user');
+    if (s) return JSON.parse(s);
+    const r = localStorage.getItem('hc_remember_user');
+    if (r) { sessionStorage.setItem('hc_current_user', r); return JSON.parse(r); }
+  } catch {}
+  return null;
+})();
+if (!user) { window.location.href = 'login.html'; throw 0; }
+
+$('logoutBtn').onclick = () => {
+  sessionStorage.removeItem('hc_current_user');
+  localStorage.removeItem('hc_remember_user');
+  window.location.href = 'login.html';
+};
+
+/* ── storage ── */
+const MED_KEY = `hc_medical_${user.email.toLowerCase()}`;
+const HLT_KEY = `hc_health_${user.email.toLowerCase()}`;
+function loadRecs() { try { return JSON.parse(localStorage.getItem(MED_KEY)) || []; } catch { return []; } }
+function saveRecs(r) { localStorage.setItem(MED_KEY, JSON.stringify(r)); }
+
+/* ── utils ── */
+const uid  = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const p2   = n  => String(n).padStart(2, '0');
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtD(iso) {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`;
+}
+
+/* ── toast ── */
+let _tt = null;
+function toast(msg, type = '') {
+  const e = $('toast'); e.textContent = msg;
+  e.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(_tt); _tt = setTimeout(() => e.classList.remove('show'), 2600);
+}
+
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+let editId    = null;
+let formPres  = [];   // prescriptions in form
+let formImgs  = [];   // {dataUrl, name} thumbnails
+let deleteId  = null;
+
+/* ═══════════════════════════════════
+   VIEW SWITCH
+═══════════════════════════════════ */
+function showList() {
+  $('listView').style.display = '';
+  $('formView').style.display = 'none';
+  stopRecording();
+  renderList();
+}
+
+function showForm(id = null) {
+  editId   = id;
+  formPres = [];
+  formImgs = [];
+  $('listView').style.display = 'none';
+  $('formView').style.display = '';
+  $('formTtl').textContent = id ? '진료 기록 수정' : '새 진료 기록';
+
+  const rec = id ? loadRecs().find(r => r.id === id) : null;
+  initForm(rec);
+  window.scrollTo(0, 0);
+}
+
+/* ═══════════════════════════════════
+   LIST VIEW
+═══════════════════════════════════ */
+$('newBtn').onclick  = () => showForm(null);
+$('searchIn').addEventListener('input', renderList);
+
+function renderList() {
+  const q    = $('searchIn').value.toLowerCase().trim();
+  const recs = loadRecs()
+    .filter(r => !q ||
+      r.hospitalName?.toLowerCase().includes(q) ||
+      r.diagnosis?.toLowerCase().includes(q) ||
+      r.symptoms?.toLowerCase().includes(q) ||
+      r.diagName?.toLowerCase().includes(q))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  const el = $('recList');
+  if (!recs.length) {
+    el.innerHTML = `<div class="empty-st"><span class="ei">📋</span><p>${q ? '검색 결과가 없습니다' : '등록된 진료 기록이 없습니다'}</p></div>`;
+    return;
+  }
+
+  el.innerHTML = recs.map(r => `
+    <div class="rec-card" data-id="${esc(r.id)}">
+      <div class="rec-head">
+        <span class="rec-hospital">${esc(r.hospitalName)}</span>
+        <span class="rec-date">${fmtD(r.date)}</span>
+      </div>
+      ${r.department ? `<span class="rec-dept-badge">${esc(r.department)}</span>` : ''}
+      <div class="rec-diag">${r.diagName || r.diagnosis ? '진단: ' + esc(r.diagName || r.diagnosis || '') : '<span style="color:#ccc">진단 내용 없음</span>'}</div>
+      ${r.symptoms ? `<div style="font-size:12px;color:#999;margin-bottom:6px;">증상: ${esc(r.symptoms)}</div>` : ''}
+      <div class="rec-footer">
+        <div class="rec-badges">
+          ${r.prescriptions?.length ? `<span class="badge">💊 ${r.prescriptions.length}건</span>` : ''}
+          ${r.images?.length ? `<span class="badge green">📎 ${r.images.length}장</span>` : ''}
+          ${r.voiceMemo ? `<span class="badge">🎤</span>` : ''}
+        </div>
+        <div class="rec-actions">
+          <button class="btn-sm btn-edit rec-edit">수정</button>
+          <button class="btn-sm btn-del  rec-del">삭제</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  el.querySelectorAll('.rec-card').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('.rec-actions')) return;
+      showForm(card.dataset.id);
+    });
+  });
+  el.querySelectorAll('.rec-edit').forEach(btn => {
+    btn.onclick = e => { e.stopPropagation(); showForm(btn.closest('[data-id]').dataset.id); };
+  });
+  el.querySelectorAll('.rec-del').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      deleteId = btn.closest('[data-id]').dataset.id;
+      $('delOverlay').classList.add('open');
+    };
+  });
+}
+
+/* ═══════════════════════════════════
+   DELETE MODAL
+═══════════════════════════════════ */
+$('delCancelBtn').onclick = () => $('delOverlay').classList.remove('open');
+$('delOverlay').onclick   = e => { if (e.target === $('delOverlay')) $('delOverlay').classList.remove('open'); };
+$('delConfirmBtn').onclick = () => {
+  if (!deleteId) return;
+  saveRecs(loadRecs().filter(r => r.id !== deleteId));
+  $('delOverlay').classList.remove('open');
+  deleteId = null;
+  renderList();
+  toast('진료 기록이 삭제되었습니다.');
+};
+
+/* ═══════════════════════════════════
+   FORM — init
+═══════════════════════════════════ */
+function initForm(rec) {
+  $('r-hospital').value   = rec?.hospitalName || '';
+  $('r-date').value       = rec?.date || new Date().toISOString().split('T')[0];
+  $('r-dept').value       = rec?.department || '';
+  $('r-symptoms').value   = rec?.symptoms || '';
+  $('r-diagnosis').value  = rec?.diagnosis || '';
+  $('r-sym-detail').value = rec?.symDetail || '';
+  $('r-diag-name').value  = rec?.diagName || '';
+  $('r-presc-sum').value  = rec?.prescSum || '';
+  $('r-warnings').value   = rec?.warnings || '';
+  $('r-voice').value      = rec?.voiceMemo || '';
+  $('pa-name').value = ''; $('pa-dose').value = ''; $('pa-usage').value = '';
+
+  formPres = rec ? JSON.parse(JSON.stringify(rec.prescriptions || [])) : [];
+  formImgs = rec ? JSON.parse(JSON.stringify(rec.images || [])) : [];
+
+  renderFormPres();
+  renderFormImgs();
+  checkConflicts();
+  $('conflictBox').classList.remove('on');
+}
+
+/* ── form events ── */
+$('backBtn').onclick   = showList;
+$('cancelBtn').onclick = showList;
+$('saveTopBtn').onclick = saveRecord;
+$('saveBtn').onclick    = saveRecord;
+
+/* ═══════════════════════════════════
+   FORM — save
+═══════════════════════════════════ */
+function saveRecord() {
+  const hosp = $('r-hospital').value.trim();
+  const date = $('r-date').value;
+  if (!hosp) { toast('병원명을 입력해 주세요.'); $('r-hospital').focus(); return; }
+  if (!date) { toast('진료일을 선택해 주세요.'); $('r-date').focus(); return; }
+
+  const entry = {
+    id:          editId || uid(),
+    hospitalName: hosp,
+    date,
+    department:  $('r-dept').value,
+    symptoms:    $('r-symptoms').value.trim(),
+    diagnosis:   $('r-diagnosis').value.trim(),
+    symDetail:   $('r-sym-detail').value.trim(),
+    diagName:    $('r-diag-name').value.trim(),
+    prescSum:    $('r-presc-sum').value.trim(),
+    warnings:    $('r-warnings').value.trim(),
+    voiceMemo:   $('r-voice').value.trim(),
+    prescriptions: formPres,
+    images:      formImgs,
+    updatedAt:   new Date().toISOString(),
+  };
+
+  const recs = loadRecs();
+  if (editId) {
+    const i = recs.findIndex(r => r.id === editId);
+    if (i !== -1) recs[i] = entry; else recs.push(entry);
+  } else {
+    entry.createdAt = entry.updatedAt;
+    recs.push(entry);
+  }
+  saveRecs(recs);
+  toast(editId ? '진료 기록이 수정되었습니다.' : '진료 기록이 저장되었습니다.', 'ok');
+  showList();
+}
+
+/* ═══════════════════════════════════
+   처방 내역 (FBF-20)
+═══════════════════════════════════ */
+$('addPresBtn').onclick = () => {
+  const name  = $('pa-name').value.trim();
+  const dose  = $('pa-dose').value.trim();
+  const usage = $('pa-usage').value.trim();
+  if (!name) { toast('약물명을 입력해 주세요.'); $('pa-name').focus(); return; }
+  formPres.push({ id: uid(), name, dosage: dose, usage });
+  $('pa-name').value = ''; $('pa-dose').value = ''; $('pa-usage').value = '';
+  renderFormPres(); checkConflicts();
+};
+$('pa-usage').addEventListener('keydown', e => { if (e.key === 'Enter') $('addPresBtn').click(); });
+
+function renderFormPres() {
+  const el = $('presList');
+  if (!formPres.length) { el.innerHTML = ''; return; }
+  el.innerHTML = formPres.map((p, i) => `
+    <div class="pres-item">
+      <div>
+        <div class="pres-name">${esc(p.name)}</div>
+        <div class="pres-detail">${[p.dosage, p.usage].filter(Boolean).map(esc).join(' · ')}</div>
+      </div>
+      <button class="btn-sm btn-del pres-del-btn" data-idx="${i}">삭제</button>
+    </div>`).join('');
+
+  el.querySelectorAll('.pres-del-btn').forEach(btn => {
+    btn.onclick = () => { formPres.splice(Number(btn.dataset.idx), 1); renderFormPres(); checkConflicts(); };
+  });
+}
+
+/* ── 약물 충돌 감지 (FAC-03) ── */
+function checkConflicts() {
+  if (!formPres.length) { $('conflictBox').classList.remove('on'); return; }
+  try {
+    const health = JSON.parse(localStorage.getItem(HLT_KEY)) || {};
+    const existing = health.meds || [];
+    const conflicts = [];
+    formPres.forEach(p => {
+      const pn = p.name.toLowerCase().replace(/\s/g,'');
+      existing.forEach(m => {
+        const mn = m.name.toLowerCase().replace(/\s/g,'');
+        if (pn && mn && (pn.includes(mn) || mn.includes(pn)))
+          conflicts.push({ pres: p.name, med: m.name });
+      });
+    });
+    if (!conflicts.length) { $('conflictBox').classList.remove('on'); return; }
+    $('conflictList').innerHTML = conflicts.map(c =>
+      `<div class="conflict-item">• 처방약 <b>${esc(c.pres)}</b>이(가) 복용 중인 <b>${esc(c.med)}</b>와 중복될 수 있습니다.</div>`
+    ).join('');
+    $('conflictBox').classList.add('on');
+  } catch { $('conflictBox').classList.remove('on'); }
+}
+
+/* ═══════════════════════════════════
+   이미지 업로드 (FBF-19 / FBF-21)
+═══════════════════════════════════ */
+const dropZone = $('dropZone');
+dropZone.onclick = () => $('imgFileInput').click();
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  handleFiles([...e.dataTransfer.files]);
+});
+$('imgFileInput').addEventListener('change', e => handleFiles([...e.target.files]));
+
+async function handleFiles(files) {
+  const allowed = files.filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
+  if (!allowed.length) { toast('이미지 파일만 업로드 가능합니다.'); return; }
+  for (const f of allowed) {
+    if (f.type.startsWith('image/')) {
+      const thumb = await resizeImg(f, 600);
+      formImgs.push(thumb);
+    } else {
+      formImgs.push({ dataUrl: null, name: f.name, isPdf: true });
+    }
+  }
+  renderFormImgs();
+  $('imgFileInput').value = '';
+}
+
+function resizeImg(file, maxPx) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxPx || h > maxPx) {
+          if (w >= h) { h = Math.round(h * maxPx / w); w = maxPx; }
+          else        { w = Math.round(w * maxPx / h); h = maxPx; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.75), name: file.name });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderFormImgs() {
+  const el = $('imgGrid');
+  if (!formImgs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = formImgs.map((img, i) => `
+    <div style="text-align:center">
+      <div class="img-thumb">
+        ${img.dataUrl
+          ? `<img src="${img.dataUrl}" alt="${esc(img.name)}">`
+          : `<div style="width:90px;height:90px;background:#f0f4ff;display:flex;align-items:center;justify-content:center;font-size:28px;">📄</div>`}
+        <button class="img-del" data-idx="${i}">×</button>
+      </div>
+      <div class="img-name">${esc(img.name)}</div>
+    </div>`).join('');
+
+  el.querySelectorAll('.img-del').forEach(btn => {
+    btn.onclick = () => { formImgs.splice(Number(btn.dataset.idx), 1); renderFormImgs(); };
+  });
+}
+
+/* ═══════════════════════════════════
+   음성 메모 / STT (FAC-01)
+═══════════════════════════════════ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isRecording = false;
+let recSec = 0;
+let recInterval = null;
+
+if (!SR) {
+  $('voiceNote').textContent = '※ 이 브라우저는 음성 인식을 지원하지 않습니다. 텍스트로 직접 입력하세요.';
+  $('recBtn').disabled = true;
+  $('recBtn').style.opacity = '.4';
+}
+
+$('recBtn').onclick = toggleRecording;
+
+function toggleRecording() {
+  if (!SR) return;
+  isRecording ? stopRecording() : startRecording();
+}
+
+function startRecording() {
+  recognition = new SR();
+  recognition.lang = 'ko-KR';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  let finalText = $('r-voice').value;
+
+  recognition.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t;
+      else interim = t;
+    }
+    $('r-voice').value = finalText + interim;
+  };
+
+  recognition.onerror = err => {
+    if (err.error === 'not-allowed')
+      toast('마이크 권한이 필요합니다. 브라우저 설정에서 허용해 주세요.', 'warn');
+    stopRecording();
+  };
+  recognition.onend = () => { if (isRecording) stopRecording(); };
+
+  recognition.start();
+  isRecording = true;
+  $('recBtn').className = 'btn-record rec';
+  $('recBtn').textContent = '⏹ 녹음 중지';
+  $('recTimer').classList.add('on');
+  recSec = 0;
+  recInterval = setInterval(() => {
+    recSec++;
+    $('recTimer').textContent = `${p2(Math.floor(recSec/60))}:${p2(recSec%60)}`;
+  }, 1000);
+}
+
+function stopRecording() {
+  if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
+  isRecording = false;
+  clearInterval(recInterval);
+  $('recBtn').className = 'btn-record idle';
+  $('recBtn').textContent = '🎤 녹음 시작';
+  $('recTimer').classList.remove('on');
+}
+
+/* ── initial render ── */
+renderList();
+</script>
+</body>
+</html>
